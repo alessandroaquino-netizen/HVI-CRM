@@ -65,7 +65,7 @@ export function renderDtcFinancials(financials, products, costs = new Map()) {
     ${Object.entries(byMfr).filter(([,v]) => v.rows.length > 0).map(([mfrId, mfr]) => `
       <div style="margin-bottom:2rem">
         <div class="section-divider" style="margin-bottom:.75rem">${mfr.label}</div>
-        <table class="list-table">
+        <div class="table-freeze"><table class="list-table">
           <thead><tr>
             <th>Product</th><th>Units</th><th>Cost / unit</th><th>Order #</th><th>Invoice #</th>
             <th>Deposit</th><th>Dep. paid</th>
@@ -95,7 +95,7 @@ export function renderDtcFinancials(financials, products, costs = new Map()) {
               </td>
             </tr>`).join('')}
           </tbody>
-        </table>
+        </table></div>
       </div>`).join('')}
 
     ${financials.length === 0 ? `<div style="text-align:center;color:var(--text3);padding:3rem;font-size:13px">No transactions yet.</div>` : ''}`;

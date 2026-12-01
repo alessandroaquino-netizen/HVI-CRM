@@ -41,21 +41,25 @@ function model() {
 export function renderTeamScorecard() {
   const el = document.getElementById('teamScorecardView'); if (!el || !ctx) return;
   const m = model(); const admin = ctx.isAdmin();
+  if (st.tab === 'ceo' && !admin) st.tab = 'scorecard';
   const quarterOpts = (m.quarters.length ? m.quarters : [st.quarter]).map(q => `<option value="${q}"${q === st.quarter ? ' selected' : ''}>${q.replace('-', ' ')}</option>`).join('');
   el.innerHTML = `
     <div class="sc-head">
-      <div class="mo-tabs" role="tablist"><button class="mo-tab${st.tab === 'scorecard' ? ' active' : ''}" data-sc-tab="scorecard">Scorecard</button><button class="mo-tab${st.tab === 'rocks' ? ' active' : ''}" data-sc-tab="rocks">Rocks</button></div>
+      <div class="mo-tabs" role="tablist"><button class="mo-tab${st.tab === 'scorecard' ? ' active' : ''}" data-sc-tab="scorecard">Scorecard</button><button class="mo-tab${st.tab === 'rocks' ? ' active' : ''}" data-sc-tab="rocks">Rocks</button>${admin ? `<button class="mo-tab${st.tab === 'ceo' ? ' active' : ''}" data-sc-tab="ceo" title="Founders-only KPIs, kept apart from the team scorecard">CEO Dashboard</button>` : ''}</div>
       <select id="scQuarter" aria-label="Quarter">${quarterOpts}</select>
       <div class="sc-head-actions">
         ${admin ? `<button class="btn btn-accent" id="scAdd">${st.tab === 'rocks' ? 'Add rock' : 'Add KPI'}</button><button class="btn" id="scMap">Map owners</button><button class="btn" id="scNextQ">Start ${nextQuarter(st.quarter).replace('-', ' ')}</button>` : '<span class="sc-ro">View only — administrators update the numbers</span>'}
       </div>
     </div>
-    ${st.tab === 'rocks' ? rocksHtml(m, admin) : scorecardHtml(m, admin)}`;
+    ${st.tab === 'rocks' ? rocksHtml(m, admin) : scorecardHtml(m, admin, st.tab === 'ceo' && admin ? 'founders' : 'team')}`;
   wire(el, m, admin);
 }
 
 // ─── Scorecard ───────────────────────────────────────────────────────────
-function scorecardHtml(m, admin) {
+// audience 'team' = the team scorecard; 'founders' = the CEO Dashboard (founders-only KPIs, admins only).
+function scorecardHtml(m0, admin, audience = 'team') {
+  const m = { ...m0, qk: m0.qk.filter(k => (k.visibility === 'founders' ? 'founders' : 'team') === audience) };
+  if (audience === 'founders' && !m.qk.length) return `<div class="mo-note">The CEO Dashboard holds the founders-only KPIs for ${esc(st.quarter.replace('-', ' '))}. None yet: use “Add KPI” here (it is saved as founders only), or edit an existing KPI and tick “Founders only”.</div>`;
   const owners = [...new Set(m.qk.map(k => k.owner_name))];
   const q = st.q.toLowerCase();
   const me = (ctx.email?.() || '').toLowerCase();
@@ -190,7 +194,7 @@ function openKpiDetail(id) {
 }
 
 function openKpiModal(id) {
-  const m = model(); const k = id ? m.kpis.find(x => x.id === id) : { quarter: st.quarter, name: '', owner_name: m.qk[0]?.owner_name || '', group_name: '', unit: 'count', target_value: '', target_scope: 'week', direction: 'higher', aggregation: 'none', source: 'manual', note: '' };
+  const m = model(); const k = id ? m.kpis.find(x => x.id === id) : { quarter: st.quarter, visibility: st.tab === 'ceo' ? 'founders' : 'team', name: '', owner_name: m.qk[0]?.owner_name || '', group_name: '', unit: 'count', target_value: '', target_scope: 'week', direction: 'higher', aggregation: 'none', source: 'manual', note: '' };
   const sel = (idn, opts, cur) => `<select id="${idn}">${opts.map(([v, l]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
   const { close, q } = openBox(`<div class="modal-header"><h3>${id ? 'Edit KPI' : 'Add KPI'} · ${esc(k.quarter.replace('-', ' '))}</h3><button class="btn btn-sm btn-ghost" data-close>✕</button></div>
     <div class="modal-body">

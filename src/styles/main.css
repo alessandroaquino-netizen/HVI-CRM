@@ -189,6 +189,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .list-table tbody tr:hover td { background: var(--bg3); cursor: pointer; }
 .list-table tbody tr:last-child td { border-bottom: none; }
 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--radius-lg); }
+/* Frozen first column + header (A1): wide tables scroll inside their own box, the item name and column titles stay in view.
+   Desktop and tablet only; at phone width these tables turn into cards. */
+@media (min-width: 641px) {
+  .table-freeze { overflow: auto; max-height: calc(100vh - 190px); max-width: 100%; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg2); box-shadow: var(--shadow-sm); -webkit-overflow-scrolling: touch; }
+  .table-freeze > .list-table { border: none; border-radius: 0; box-shadow: none; overflow: visible; }
+  .table-freeze > .list-table th { position: sticky; top: 0; z-index: 2; }
+  .table-freeze > .list-table th:first-child { left: 0; z-index: 3; }
+  .table-freeze > .list-table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg2); min-width: 160px; }
+  .table-freeze > .list-table tbody tr:hover td:first-child { background: var(--bg3); }
+  .table-freeze > .list-table th:first-child, .table-freeze > .list-table td:first-child { box-shadow: inset -1px 0 0 var(--border); }
+}
 
 /* ═══ DISC guide ═══════════════════════════════════════════════════════════ */
 .disc-guide { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
@@ -683,3 +694,50 @@ input[type="file"] { padding: 8px; }
 
 .mo-link-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto auto; gap: 6px; margin-bottom: 6px; align-items: center; }
 @media (max-width: 640px) { .mo-link-row { grid-template-columns: minmax(0, 1fr) auto auto; } .mo-link-row .rl-label { grid-column: 1 / -1; } }
+
+/* ─── Round 6 ─────────────────────────────────────────────────────────────── */
+/* A6 product card: key figures on top, folded sections below */
+.dtc-hits { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin-bottom: 1rem; }
+.dtc-hit { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 9px 11px; min-width: 0; }
+.dtc-hit .lbl { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text3); }
+.dtc-hit .val { font-size: 17px; font-weight: 700; color: var(--text); margin-top: 2px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.dtc-hit .sub { font-size: 11px; color: var(--text3); margin-top: 1px; }
+.dtc-focus-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--text3); margin: 1.1rem 0 .4rem; }
+.dtc-fold { border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 8px; background: var(--bg2); }
+.dtc-fold > summary { cursor: pointer; list-style: none; padding: 10px 12px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--text2); display: flex; align-items: center; gap: 8px; }
+.dtc-fold > summary::-webkit-details-marker { display: none; }
+.dtc-fold > summary::before { content: '▸'; color: var(--text3); transition: transform .15s; }
+.dtc-fold[open] > summary::before { transform: rotate(90deg); }
+.dtc-fold > summary:hover { background: var(--bg3); }
+.dtc-fold-body { padding: 2px 12px 12px; }
+.dtc-fold-body > .detail-grid:last-child { margin-bottom: 0; }
+
+/* A5 team meeting */
+.ag-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 18px; align-items: start; }
+.ag-side { position: sticky; top: 84px; display: flex; flex-direction: column; gap: 10px; }
+.ag-list { display: flex; flex-direction: column; gap: 4px; max-height: calc(100vh - 200px); overflow: auto; }
+.ag-meeting { text-align: left; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; color: var(--text); cursor: pointer; display: flex; flex-direction: column; gap: 2px; font: inherit; }
+.ag-meeting span { font-size: 11.5px; color: var(--text3); }
+.ag-meeting.active { border-color: var(--brand); background: var(--bg3); }
+.ag-main { min-width: 0; }
+.ag-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 1rem; }
+.ag-head #agTitle { flex: 1 1 220px; font-weight: 700; }
+.ag-sec { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 16px; margin-bottom: 12px; }
+.ag-text { width: 100%; resize: vertical; }
+.ag-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--border); }
+.ag-row:last-of-type { border-bottom: none; }
+.ag-row.done .ag-row-text { color: var(--text3); text-decoration: line-through; }
+.ag-row-text { flex: 1; min-width: 0; font-size: 14px; }
+.ag-row-meta { font-size: 12px; color: var(--text3); white-space: nowrap; }
+.ag-prio { width: auto; min-height: 30px !important; padding: 2px 6px !important; font-size: 12px !important; }
+.ag-add { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.ag-add input:first-child { flex: 2 1 220px; }
+.ag-add input, .ag-add select { flex: 1 1 140px; width: auto; }
+@media (max-width: 760px) {
+  .ag-layout { grid-template-columns: 1fr; }
+  .ag-side { position: static; }
+  .ag-list { flex-direction: row; overflow-x: auto; max-height: none; }
+  .ag-meeting { flex: 0 0 auto; }
+  .ag-row { flex-wrap: wrap; }
+  .ag-row-meta { white-space: normal; }
+}

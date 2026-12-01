@@ -180,7 +180,25 @@ function linksSection(p) {
     <div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-sm btn-ghost" id="dtcAddLink">+ Add link</button><button class="btn btn-sm btn-accent" id="dtcSaveLinks">Save links</button></div>`;
 }
 
-export function renderDtcProductDetail(p, phaseDates, variants, { cost, onSaveLinks, onEdit, onDelete, onDuplicate, onPhaseChange, onStartPremarketing, onSaveTimeline, onSaveVariants, onSaveShipping, onRefreshTracking, onImportEmail, onOpenMarketing, onSaveProduction, drop, inventoryRows = [] }) {
+// ─── Product detail layout (A6): key figures on top, the current phase's sections open, everything else folded ───
+// Which sections are open is remembered per product while the page stays open, so saving does not collapse what you were editing.
+const foldOpen = new Map();
+function fold(pid, key, html, defaultOpen) {
+  if (!html || !html.trim()) return '';
+  const m = html.match(/^\s*<div class="section-divider"[^>]*>([\s\S]*?)<\/div>/);
+  const title = m ? m[1] : key;
+  const body = m ? html.slice(m.index + m[0].length) : html;
+  const k = pid + ':' + key;
+  const open = foldOpen.has(k) ? foldOpen.get(k) : defaultOpen;
+  return `<details class="dtc-fold" data-fold="${k}"${open ? ' open' : ''}><summary>${title}</summary><div class="dtc-fold-body">${body}</div></details>`;
+}
+const PHASE_FOCUS = {
+  idea: ['timeline', 'links'], design: ['timeline', 'links'], 'tech-pack': ['timeline', 'links'],
+  sampling: ['sampling', 'timeline'], production: ['production', 'shipping'], shipping: ['shipping'], warehouse: ['warehouse', 'variants'],
+};
+const hit = (label, val, sub, color, title) => `<div class="dtc-hit"${title ? ` title="${esc(title)}"` : ''}><div class="lbl">${label}</div><div class="val"${color ? ` style="color:${color}"` : ''}>${val}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
+
+export function renderDtcProductDetail(p, phaseDates, variants, { cost, onSaveLinks, onEdit, onDelete, onDuplicate, onPhaseChange, onStartPremarketing, onSaveTimeline, onSaveVariants, onSaveShipping, onRefreshTracking, onImportEmail, onOpenMarketing, onSaveProduction, onArchive, onRestore, drop, inventoryRows = [] }) {
   const risk   = calcDropRisk(p);
   const weeks  = weeksUntilDrop(p);
   const days   = daysInPhase(p);
@@ -302,17 +320,53 @@ export function renderDtcProductDetail(p, phaseDates, variants, { cost, onSaveLi
       ${inShipping ? `<button class="btn btn-sm btn-accent" id="dtcMarkReceivedBtn">📦 Received at warehouse</button>` : ''}
     </div>` : '';
 
+  const prices = variants.map(v => Number(v.price)).filter(n => n > 0);
+  const priceTxt = prices.length ? (Math.min(...prices) === Math.max(...prices) ? '$' + Math.min(...prices).toFixed(2) : `$${Math.min(...prices).toFixed(0)}–$${Math.max(...prices).toFixed(0)}`) : '—';
+  const unitsOrdered = p.units_ordered ?? p.units;
+  const phaseLabel = DTC_PHASES.find(x => x.id === p.phase)?.label || p.phase;
+  const hitsHtml = [
+    hit('Phase', esc(phaseLabel), `${days} day${days === 1 ? '' : 's'} in phase`),
+    hit('Est. cost', p.est_cost ? '$' + Number(p.est_cost).toLocaleString() : '—', 'estimate'),
+    hit('Units', unitsOrdered ? Number(unitsOrdered).toLocaleString() : '—', p.units_received ? `${Number(p.units_received).toLocaleString()} received` : (p.units_ordered ? 'ordered' : 'planned')),
+    hit('Cost / unit', cpu ? '$' + cpu.perUnit.toFixed(2) : '—', cpu ? 'landed, from invoice' : 'no invoice yet', cpu ? 'var(--accent)' : '', 'Goods, photography, freight and fees per unit, from the latest invoice'),
+    hit('Unit price', priceTxt, prices.length ? 'retail, from sizes' : 'set in Sizes & SKUs'),
+    hit('50% deposit', p.deposit_50_paid ? '✓ Paid' : '✗ Pending', '', p.deposit_50_paid ? 'var(--green)' : 'var(--red)'),
+    hit('Final 50%', p.final_50_paid ? '✓ Paid' : '✗ Pending', '', p.final_50_paid ? 'var(--green)' : 'var(--red)'),
+  ].join('');
+  const moreDetails = `<div class="section-divider">More details</div>
+      <div class="detail-grid" style="margin-top:10px">
+        <div class="detail-field"><div class="lbl">Priority</div><div class="val">${p.priority ? PRIORITIES.find(x=>x.id===p.priority)?.label : '—'}</div></div>
+        <div class="detail-field"><div class="lbl">Last activity</div><div class="val">${p.last_activity?formatDate(p.last_activity):'—'}</div></div>
+        ${p.figma_link?`<div class="detail-field" style="grid-column:span 2"><div class="lbl">Figma</div><div class="val"><a href="${p.figma_link}" target="_blank" style="color:var(--blue)">${p.figma_link}</a></div></div>`:''}
+        ${p.tech_pack_link?`<div class="detail-field" style="grid-column:span 2"><div class="lbl">Tech Pack</div><div class="val"><a href="${p.tech_pack_link}" target="_blank" style="color:var(--blue)">${p.tech_pack_link}</a></div></div>`:''}
+      </div>`;
+  const sections = {
+    production: ['production', 'shipping', 'warehouse'].includes(p.phase) ? productionSection : '',
+    shipping:   shippingSection,
+    sampling:   samplingSection,
+    warehouse:  warehouseSection,
+    timeline:   timelineSection,
+    links:      linksSection(p),
+    variants:   variantsSection,
+    cost:       costSection,
+    notes:      p.notes ? `<div class="section-divider">Notes</div><div class="notes-display" style="margin-top:8px">${p.notes}</div>` : '',
+    details:    moreDetails,
+  };
+  const focusKeys = (PHASE_FOCUS[p.phase] || []).filter(k => sections[k]);
+  const restKeys = ['notes', 'variants', 'cost', 'timeline', 'links', 'sampling', 'production', 'shipping', 'warehouse', 'details'].filter(k => sections[k] && !focusKeys.includes(k));
+
   const overlay = document.getElementById('modalOverlay');
   const box = document.getElementById('modalBox');
   box.innerHTML = `
     <div class="modal-header">
       <h3>${p.name}</h3>
-      <div style="display:flex;gap:6px">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
         ${!p.premarketing_started_at ? `<button class="btn btn-sm" id="dtcPreMktBtn" style="background:rgba(155,127,232,.2);color:var(--purple);border-color:rgba(155,127,232,.4)">▶ Start Pre-marketing</button>` : `<span style="font-size:11px;color:var(--purple);display:flex;align-items:center">Pre-mkt: ${formatDate(p.premarketing_started_at)}</span>`}
         <button class="btn btn-sm btn-ghost" id="dtcMktBtn">${drop ? 'Marketing plan' : 'Plan marketing'}</button>
         <button class="btn btn-sm btn-ghost" id="dtcEmailBtn" title="Read dates from an email thread">✉ Import dates</button>
         <button class="btn btn-sm btn-ghost" id="dtcDuplicateBtn">Duplicate</button>
         <button class="btn btn-sm" id="dtcEditBtn">Edit</button>
+        ${p.archived_at ? `<button class="btn btn-sm" id="dtcRestoreBtn" title="Put this product back on the product board">↩ Restore</button>` : `<button class="btn btn-sm" id="dtcArchiveBtn" title="Take this product off the board and keep its history in Product Archive">🗄 Archive</button>`}
         <button class="btn btn-sm btn-danger" id="dtcDeleteBtn">Delete</button>
         <button class="btn btn-sm btn-ghost" id="dtcCloseBtn">✕</button>
       </div>
@@ -330,31 +384,16 @@ export function renderDtcProductDetail(p, phaseDates, variants, { cost, onSaveLi
           :'<div style="font-size:12px;color:var(--text3)">No drop date</div>'}
         </div>
       </div>
+      ${p.archived_at ? `<div class="notes-display" style="border-left:3px solid var(--text3);margin-bottom:10px;font-size:13px">🗄 <b>Archived</b> on ${formatDate(String(p.archived_at).slice(0, 10))}${p.archived_reason ? ' · ' + esc(p.archived_reason) : ''}. It is off the product board; its numbers, invoices and inventory are kept. Use <b>Restore</b> to bring it back.</div>` : ''}
+      <div class="dtc-hits">${hitsHtml}</div>
       ${blackoutWarnings(p).map(w => `<div class="notes-display" style="border-left:3px solid var(--red);margin-bottom:10px;font-size:12px">⛔ ${esc(w)}</div>`).join('')}
       <div class="section-divider">Move to phase</div>
-      <div style="display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 1.5rem">${phasePills}</div>
-      <div class="section-divider">Details</div>
-      <div class="detail-grid" style="margin-top:10px">
-        <div class="detail-field"><div class="lbl">Days in phase</div><div class="val">${days}</div></div>
-        <div class="detail-field"><div class="lbl">Priority</div><div class="val">${p.priority ? PRIORITIES.find(x=>x.id===p.priority)?.label : '—'}</div></div>
-        <div class="detail-field"><div class="lbl">Est. cost</div><div class="val">${p.est_cost?'$'+Number(p.est_cost).toLocaleString():'—'}</div></div>
-        <div class="detail-field"><div class="lbl">Units</div><div class="val">${p.units||'—'}</div></div>
-        <div class="detail-field"><div class="lbl">50% Deposit</div><div class="val" style="color:${p.deposit_50_paid?'var(--green)':'var(--red)'}">${p.deposit_50_paid?'✓ Paid':'✗ Pending'}</div></div>
-        <div class="detail-field"><div class="lbl">Final 50%</div><div class="val" style="color:${p.final_50_paid?'var(--green)':'var(--red)'}">${p.final_50_paid?'✓ Paid':'✗ Pending'}</div></div>
-        <div class="detail-field"><div class="lbl">Last activity</div><div class="val">${p.last_activity?formatDate(p.last_activity):'—'}</div></div>
-        ${p.figma_link?`<div class="detail-field" style="grid-column:span 2"><div class="lbl">Figma</div><div class="val"><a href="${p.figma_link}" target="_blank" style="color:var(--blue)">${p.figma_link}</a></div></div>`:''}
-        ${p.tech_pack_link?`<div class="detail-field" style="grid-column:span 2"><div class="lbl">Tech Pack</div><div class="val"><a href="${p.tech_pack_link}" target="_blank" style="color:var(--blue)">${p.tech_pack_link}</a></div></div>`:''}
-      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 1rem">${phasePills}</div>
       ${startByLine}
-      ${timelineSection}
-      ${['production', 'shipping', 'warehouse'].includes(p.phase) ? productionSection : ''}
-      ${linksSection(p)}
-      ${costSection}
-      ${samplingSection}
-      ${shippingSection}
-      ${warehouseSection}
-      ${variantsSection}
-      ${p.notes?`<div style="margin-top:1rem"><div class="section-divider">Notes</div><div class="notes-display" style="margin-top:8px">${p.notes}</div></div>`:''}
+      ${focusKeys.length ? `<div class="dtc-focus-label">Now in ${esc(phaseLabel)}</div>` : ''}
+      ${focusKeys.map(k => fold(p.id, k, sections[k], true)).join('')}
+      ${restKeys.length ? `<div class="dtc-focus-label">More</div>` : ''}
+      ${restKeys.map(k => fold(p.id, k, sections[k], k === 'notes')).join('')}
     </div>`;
 
   overlay.classList.remove('hidden');
@@ -362,6 +401,9 @@ export function renderDtcProductDetail(p, phaseDates, variants, { cost, onSaveLi
   document.getElementById('dtcEditBtn').addEventListener('click', () => onEdit(p.id));
   document.getElementById('dtcDeleteBtn').addEventListener('click', () => onDelete(p.id));
   document.getElementById('dtcDuplicateBtn').addEventListener('click', () => onDuplicate(p.id));
+  document.getElementById('dtcArchiveBtn')?.addEventListener('click', () => onArchive?.(p.id));
+  document.getElementById('dtcRestoreBtn')?.addEventListener('click', () => onRestore?.(p.id));
+  box.querySelectorAll('details[data-fold]').forEach(d => d.addEventListener('toggle', () => foldOpen.set(d.dataset.fold, d.open)));
   document.querySelectorAll('[data-dtc-phase]').forEach(btn => btn.addEventListener('click', () => onPhaseChange(p.id, btn.dataset.dtcPhase)));
   const pmBtn = document.getElementById('dtcPreMktBtn');
   if (pmBtn) pmBtn.addEventListener('click', () => onStartPremarketing(p.id));

@@ -67,7 +67,7 @@ export function renderDtcInvoices(invoices, products, props) {
       ${kpi('Products with cost data', new Set(invoices.flatMap(i => i.lines.filter(l => l.dtc_product_id).map(l => l.dtc_product_id))).size)}
     </div>
     <div id="invoiceDropZone" style="border:1px dashed var(--border2);border-radius:var(--radius);padding:1rem;text-align:center;color:var(--text3);font-size:12px;margin-bottom:1rem">Drop invoice files here</div>
-    <table class="list-table">
+    <div class="table-freeze"><table class="list-table">
       <thead><tr><th>Date</th><th>Type</th><th>Invoice #</th><th>Supplier</th><th>Products</th><th>Total</th><th>Source</th><th></th></tr></thead>
       <tbody>${sorted.map(i => {
         const prods = [...new Set(i.lines.filter(l => l.dtc_product_id && l.line_type === 'product').map(l => pname(l.dtc_product_id)).filter(Boolean))];
@@ -82,7 +82,7 @@ export function renderDtcInvoices(invoices, products, props) {
           <td style="font-size:11px;color:var(--text3)">${METHOD_LABEL[i.extraction_method] || ''}${warn ? ` · <span style="color:var(--accent)">${warn} warning${warn > 1 ? 's' : ''}</span>` : ''}</td>
           <td style="white-space:nowrap">${i.file_path ? '📎' : ''}${i.source_url ? ` <a href="${esc(i.source_url)}" target="_blank" rel="noopener" title="Open the original invoice" data-stop style="text-decoration:none">↗</a>` : ''}</td></tr>`;
       }).join('') || '<tr><td colspan="8" style="color:var(--text3)">No invoices yet. Upload one to get started.</td></tr>'}</tbody>
-    </table>`;
+    </table></div>`;
   const input = el.querySelector('#invoiceFileInput');
   input.addEventListener('change', () => { if (input.files.length) onUpload([...input.files]); input.value = ''; });
   const drop = el.querySelector('#invoiceDropZone');

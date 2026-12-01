@@ -17,7 +17,7 @@ export function initResponsive() {
   // Every table cell learns its column title so the mobile "card" layout can show it.
   const enhance = root => {
     root.querySelectorAll('table.list-table').forEach(table => {
-      if (!table.parentElement.classList.contains('table-scroll')) {
+      if (!table.parentElement.classList.contains('table-scroll') && !table.parentElement.classList.contains('table-freeze')) {
         const wrap = document.createElement('div');
         wrap.className = 'table-scroll';
         table.parentElement.insertBefore(wrap, table);
