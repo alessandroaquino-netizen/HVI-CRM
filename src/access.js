@@ -44,6 +44,8 @@ export function canView(viewId) {
   if (!myAccess) return false;
   if (viewId === 'settings') return isAdmin();
   if (viewId === 'summary') return true;     // everyone sees the summary, limited to the areas they can open
+  if (viewId === 'dtcArchive') return canView('dtcProducts');   // the archive goes with the product board
+  if (viewId === 'teamAgenda') return canView('teamScorecard'); // the meeting goes with the scorecard
   return isAdmin() || (myAccess.pages || []).includes(viewId);
 }
 

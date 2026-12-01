@@ -310,12 +310,26 @@ export function productionTime(product, today = new Date().toISOString().slice(0
 // ─── Standard size runs per product type (pre-loaded in Inventory and in Sizes & SKUs; anything can be added or removed) ───
 const S_3XL = ['S', 'M', 'L', 'XL', '2XL', '3XL'];
 const S_4XL = [...S_3XL, '4XL'];
+const S_4XL_TALL = [...S_4XL, 'LT', 'XLT', '2XLT']; // button-ups and polos: tall sizes right after 4XL (Tony, Nov 19)
 export const SIZE_TEMPLATES = {
   'tee': S_3XL, 'hoodie': S_3XL, 'board-short': S_3XL,
-  'button-up': S_4XL, 'polo': S_4XL, 'flannel': S_4XL, 'jersey': S_4XL, 'long-sleeve-button-up': S_4XL,
+  'button-up': S_4XL_TALL, 'polo': S_4XL_TALL, 'long-sleeve-button-up': S_4XL_TALL, 'flannel': S_4XL, 'jersey': S_4XL,
   'hat-embroidered': ['One size'], 'hat-stormcode': ['One size'], 'hat-other': ['One size'],
 };
 export const sizesFor = productType => SIZE_TEMPLATES[productType] || [];
+// One fixed size order everywhere (variants, inventory, pickers), so rows never shift around when one is added later.
+// Labels such as "M / Black" sort by their size part; anything unknown keeps its place after the known sizes.
+const SIZE_RANK = ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', 'LT', 'XLT', '2XLT', '3XLT', 'One size', 'Total'];
+const SIZE_ALIAS = { XXL: '2XL', XXXL: '3XL', SMALL: 'S', MEDIUM: 'M', LARGE: 'L' };
+export function sizeRank(label) {
+  const head = String(label || '').split(/\s*[\/\-–|,]\s*/)[0].trim().toUpperCase();
+  const key = SIZE_ALIAS[head] || head;
+  const i = SIZE_RANK.findIndex(x => x.toUpperCase() === key);
+  return i < 0 ? SIZE_RANK.length : i;
+}
+export function sortBySize(rows, labelOf = r => r.option_label) {
+  return rows.map((r, i) => [r, i]).sort((a, b) => (sizeRank(labelOf(a[0])) - sizeRank(labelOf(b[0]))) || (a[1] - b[1])).map(([r]) => r);
+}
 // Splits "4XL, 5XL" or "Black / Red" lists typed by hand into clean, de-duplicated labels.
 export function parseLabels(text) { return [...new Set(String(text || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean))]; }
 

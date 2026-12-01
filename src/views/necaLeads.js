@@ -137,7 +137,7 @@ export function renderNecaLeads(leads, { onOpen, onMatch, onAdd }) {
       ${Object.entries(filters).some(([, v]) => v) ? '<button class="btn btn-ghost btn-sm" id="necaClear">✕ Clear</button>' : ''}
       <span style="margin-left:auto;font-size:11px;color:var(--text3)">${filtered.length} of ${leads.length}</span>
     </div>
-    <table class="list-table">
+    <div class="table-freeze"><table class="list-table">
       <thead><tr><th>Company</th><th>Source</th><th>Location</th><th>Tier / score</th><th>Size</th><th>Executive</th><th>Pipeline</th><th>Outreach</th></tr></thead>
       <tbody>${slice.map(l => `<tr data-open-neca="${l.id}" style="cursor:pointer">
         <td><div style="font-weight:500">${esc(l.company)}${l.memberships_count > 1 ? ` <span style="font-size:10px;color:var(--text3);font-family:var(--mono)">×${l.memberships_count}</span>` : ''}</div>${l.website ? `<div style="font-size:11px;color:var(--text3)">${esc(l.website.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</div>` : ''}</td>
@@ -151,7 +151,7 @@ export function renderNecaLeads(leads, { onOpen, onMatch, onAdd }) {
         <td>${l.linked_lead_id ? '<span class="badge" style="background:rgba(155,127,232,.2);color:var(--purple)">In pipeline</span>' : (l.suggested_lead_id ? '<span style="font-size:10px;color:var(--accent)">Possible match</span>' : '<span style="color:var(--text3)">—</span>')}</td>
         <td style="font-size:12px;color:${l.outreach_status === 'not_contacted' ? 'var(--text3)' : 'var(--blue)'}">${esc(NECA_OUTREACH.find(o => o.id === l.outreach_status)?.label || '')}</td>
       </tr>`).join('') || '<tr><td colspan="8" style="color:var(--text3)">No companies match.</td></tr>'}</tbody>
-    </table>
+    </table></div>
     <div style="display:flex;justify-content:center;align-items:center;gap:12px;margin-top:1rem;font-size:12px;color:var(--text3)">
       <button class="btn btn-sm btn-ghost" id="necaPrev" ${page === 0 ? 'disabled' : ''}>← Prev</button>
       Page ${page + 1} of ${pages}

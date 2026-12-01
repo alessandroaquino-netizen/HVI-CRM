@@ -1,4 +1,5 @@
 import { supabase } from '../supabase.js';
+import { sortBySize } from '../dtc_constants.js';
 
 // ─── dtc_products mapping ─────────────────────────────────────────────────
 export function rowToDtcProduct(r) {
@@ -44,6 +45,8 @@ export function rowToDtcProduct(r) {
     tracking_events:            Array.isArray(r.tracking_events) ? r.tracking_events : [],
     tracking_delivered_at:      r.tracking_delivered_at      || '',
     tracking_checked_at:        r.tracking_checked_at        || '',
+    archived_at:                r.archived_at                || '',
+    archived_reason:            r.archived_reason            || '',
     created_at:                 r.created_at                 || '',
   };
 }
@@ -267,7 +270,7 @@ function rowToDtcVariant(r) {
 export async function fetchDtcVariants() {
   const { data, error } = await supabase.from('dtc_product_variants').select('*').order('created_at', { ascending: true });
   if (error) throw error;
-  return (data || []).map(rowToDtcVariant);
+  return sortBySize((data || []).map(rowToDtcVariant));
 }
 
 export function variantsForProduct(all, productId) {
@@ -330,6 +333,16 @@ export async function upsertVariantsBySku(productId, rows) {
 }
 
 // Any number of labelled links per product (Drive folder, photos, SOP…); only http(s) links are kept.
+// Archive (round 6): the product leaves the board; financials, invoices, inventory and variants stay linked to it.
+export async function archiveDtcProduct(id, reason) {
+  const { error } = await supabase.from('dtc_products').update({ archived_at: new Date().toISOString(), archived_reason: (reason || '').trim() || null }).eq('id', id);
+  if (error) throw error;
+}
+export async function restoreDtcProduct(id) {
+  const { error } = await supabase.from('dtc_products').update({ archived_at: null, archived_reason: null }).eq('id', id);
+  if (error) throw error;
+}
+
 export async function saveRelevantLinks(id, links) {
   const clean = links.filter(l => /^https?:\/\//i.test(l.url)).map(l => ({ label: l.label || l.url, url: l.url }));
   const { error } = await supabase.from('dtc_products').update({ relevant_links: clean }).eq('id', id);

@@ -1,10 +1,10 @@
 import { supabase } from '../supabase.js';
-import { sizesFor, parseLabels } from '../dtc_constants.js';
+import { sizesFor, parseLabels, sortBySize } from '../dtc_constants.js';
 
 export async function fetchInventory() {
   const { data, error } = await supabase.from('dtc_inventory').select('*').order('created_at', { ascending: true });
   if (error) throw error;
-  return data || [];
+  return sortBySize(data || []);
 }
 
 export async function fetchInventoryEvents(productId) {
