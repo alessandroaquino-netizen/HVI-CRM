@@ -1,6 +1,7 @@
 // Turns a parsed invoice into an importable "plan": every line resolved to a product (or flagged), shared costs
 // (courier, photography, fees) split across products, deposit / balance worked out, and the cross-document
 // checks run. The same code drives the review screen and the one-off historical load script.
+import { depositPctFor } from '../suppliers.js';
 import { tokens, normKey, similarity, fileNameProducts, matchByName, assignLineage } from './match.js';
 
 const round2 = n => Math.round(n * 100) / 100;
@@ -50,7 +51,7 @@ export function buildPlan({ parsed, fileName, products, aliases = [], priorInvoi
   const warnings = parsed.warnings.map(w => ({ ...w }));
   const refs = parsed.refs;
   const manufacturer = parsed.manufacturerGuess || '';
-  const pct = depositPct ?? DEFAULT_DEPOSIT_PCT[manufacturer] ?? 0;
+  const pct = depositPct ?? depositPctFor(manufacturer) ?? DEFAULT_DEPOSIT_PCT[manufacturer] ?? 0;
   const prior = priorInvoices.filter(i => !manufacturer || !i.manufacturer || i.manufacturer === manufacturer);
   const aliasMap = new Map(aliases.map(a => [a.alias_norm, a.dtc_product_id]));
   const hints = fileNameProducts(fileName);

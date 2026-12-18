@@ -1,4 +1,4 @@
-import { canSeeSuppliers } from '../suppliers.js';
+import { canSeeSuppliers, canSeeCeo } from '../suppliers.js';
 import { ACCESS_CATALOG, ALL_PAGE_IDS } from '../access.js';
 import { inviteLink, inviteMailto } from '../controllers/users.js';
 import { formatDate } from '../utils.js';
@@ -102,6 +102,8 @@ export function renderUserForm(user, { onSave }) {
       ${canSeeSuppliers() ? `<div class="section-divider" style="margin:.75rem 0">Sensitive data</div>
       <label style="display:flex;align-items:flex-start;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" id="usr_suppliers" ${user?.can_see_suppliers ? 'checked' : ''}>
         <span>Can see supplier names and invoices<br><span style="font-size:12px;color:var(--text3)">Without this the person sees code names (Supplier A, B…) and has no access to invoices, even as an admin. Takes effect the next time they sign in.</span></span></label>` : ''}
+      ${canSeeCeo() ? `<label style="display:flex;align-items:flex-start;gap:8px;font-size:13px;cursor:pointer;margin-top:10px"><input type="checkbox" id="usr_ceo" ${user?.can_see_ceo ? 'checked' : ''}>
+        <span>Can see the CEO screen<br><span style="font-size:12px;color:var(--text3)">CEO KPIs and CEO rocks. Administrators do not get it automatically.</span></span></label>` : ''}
       <div class="login-error" id="usrError" style="margin-top:8px"></div>
     </div>
     <div class="modal-footer">
@@ -140,7 +142,7 @@ export function renderUserForm(user, { onSave }) {
     if (role === 'member' && !pages.length) { err.textContent = 'Select at least one page, or make this user an admin.'; return; }
     err.textContent = '';
     const sup = box.querySelector('#usr_suppliers');
-    await onSave({ email, full_name: box.querySelector('#usr_name').value, role, pages, can_see_suppliers: sup ? sup.checked : undefined }, msg => { err.textContent = msg; });
+    await onSave({ email, full_name: box.querySelector('#usr_name').value, role, pages, can_see_suppliers: sup ? sup.checked : undefined, can_see_ceo: box.querySelector('#usr_ceo') ? box.querySelector('#usr_ceo').checked : undefined }, msg => { err.textContent = msg; });
   });
 }
 

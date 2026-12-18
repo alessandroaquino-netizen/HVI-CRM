@@ -1,10 +1,11 @@
+import { canSeeSuppliers, depositPctFor, termsLabel } from '../suppliers.js';
 import { supplierLabel } from '../suppliers.js';
 import { MANUFACTURERS } from '../dtc_constants.js';
 import { formatDate } from '../utils.js';
 import { renderListDetail } from './modal.js';
 import { hbars, stack, panel, vizColor } from '../viz.js';
 
-export function renderDtcFinancials(financials, products, costs = new Map()) {
+export function renderDtcFinancials(financials, products, costs = new Map(), { archived = 0, onSaveTerms } = {}) {
   const el = document.getElementById('dtcFinancialsView');
   if (!el) return;
 
@@ -31,6 +32,10 @@ export function renderDtcFinancials(financials, products, costs = new Map()) {
   });
 
   el.innerHTML = `
+    ${archived ? `<div class="mo-meta" style="margin-bottom:8px">${archived} record${archived === 1 ? '' : 's'} of archived products left out of these totals.</div>` : ''}
+    <details class="dtc-fold" style="margin-bottom:12px"><summary>Supplier payment terms</summary><div class="dtc-fold-body">
+      ${MANUFACTURERS.filter(m => m.id !== 'other').map(m => { const pct = depositPctFor(m.id); return `<div class="ag-row"><span class="ag-row-text">${m.label}</span><span class="ag-row-meta">${termsLabel(pct)}</span>${canSeeSuppliers() ? `<label class="ag-row-meta">Deposit % <input type="number" min="0" max="100" step="5" data-terms="${m.id}" value="${pct ?? ''}" style="width:80px"></label>` : ''}</div>`; }).join('')}
+      <div class="mo-meta">100 = paid in full up front. Used for new invoices; amounts already recorded do not change.</div></div></details>
     <div class="kpi-grid" style="grid-template-columns:repeat(5,1fr);margin-bottom:2rem">
       <div class="kpi-card" data-kpi="total"><div class="kpi-label">Total invoiced</div><div class="kpi-val">$${grandTotal.toLocaleString()}</div></div>
       <div class="kpi-card" data-kpi="depositPending" style="${depositPending>0?'border-color:rgba(240,192,64,.4)':''}">
@@ -115,6 +120,11 @@ export function renderDtcFinancials(financials, products, costs = new Map()) {
     card.style.cursor = 'pointer';
     card.addEventListener('click', fn);
   });
+  el.querySelectorAll('[data-terms]').forEach(i => i.addEventListener('change', () => {
+    const v = i.value === '' ? null : Number(i.value);
+    if (v != null && !(v >= 0 && v <= 100)) return alert('Enter a percentage between 0 and 100.');
+    onSaveTerms?.(i.dataset.terms, v);
+  }));
 }
 
 export function renderDtcFinancialForm(f = {}, editingId, products, { onSave }) {

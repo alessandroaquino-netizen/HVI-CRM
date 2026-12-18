@@ -231,7 +231,7 @@ export function renderDtcDashboard(products, financials) {
         <div class="kpi-card" data-kpi="finalPending" style="${finalPending > 0 ? 'border-color:rgba(224,85,85,.4)' : ''}">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <div><div class="kpi-label">Final payments pending</div>
-            <div style="font-size:11px;color:var(--text3)">50% on shipment</div></div>
+            <div style="font-size:11px;color:var(--text3)">Due on shipment</div></div>
             <div style="font-size:22px;font-weight:500;color:${finalPending > 0 ? 'var(--red)' : 'var(--text3)'}">$${finalPending.toLocaleString()}</div>
           </div>
         </div>

@@ -38,7 +38,7 @@ export async function saveKpi(k, id = null) {
 export async function deleteKpi(id) { must(await supabase.from('kpis').delete().eq('id', id)); }
 
 export async function saveRock(r, kpiIds, id = null) {
-  const row = { quarter: r.quarter, owner_name: r.owner_name.trim(), owner_email: r.owner_email ?? null, position: r.position || 1, title: r.title.trim(), tactics: (r.tactics || '').trim() || null, status: r.status, updated_by: getMyEmailAddr(), updated_at: new Date().toISOString() };
+  const row = { quarter: r.quarter, visibility: r.visibility === 'founders' ? 'founders' : 'team', owner_name: r.owner_name.trim(), owner_email: r.owner_email ?? null, position: r.position || 1, title: r.title.trim(), tactics: (r.tactics || '').trim() || null, status: r.status, updated_by: getMyEmailAddr(), updated_at: new Date().toISOString() };
   let rockId = id;
   if (id) must(await supabase.from('rocks').update(row).eq('id', id));
   else rockId = must(await supabase.from('rocks').insert(row).select('id').single()).id;
