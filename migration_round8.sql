@@ -5,7 +5,7 @@
 -- ─── 1. Who may see the CEO screen (being an administrator is no longer enough) ──
 ALTER TABLE app_users ADD COLUMN IF NOT EXISTS can_see_ceo boolean NOT NULL DEFAULT false;
 UPDATE app_users SET can_see_ceo = true
- WHERE email = 'info@highvoltageindustries.com' AND NOT EXISTS (SELECT 1 FROM app_users WHERE can_see_ceo);
+ WHERE email IN ('info@highvoltageindustries.com','support@highvoltageindustries.com') AND NOT EXISTS (SELECT 1 FROM app_users WHERE can_see_ceo);
 
 CREATE OR REPLACE FUNCTION can_see_ceo() RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$

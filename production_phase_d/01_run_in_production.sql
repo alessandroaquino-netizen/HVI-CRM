@@ -11,9 +11,9 @@ BEGIN;
 
 -- ─── 1. Who may see suppliers ──────────────────────────────────────────────
 ALTER TABLE app_users ADD COLUMN IF NOT EXISTS can_see_suppliers boolean NOT NULL DEFAULT false;
--- Starting list (Adriana and Tony use info@). Only applied while nobody has the permission yet.
+-- Starting list: Adriana (info@), Tony (support@) and the system owner. Only applied while nobody has the permission yet.
 UPDATE app_users SET can_see_suppliers = true
- WHERE email IN ('info@highvoltageindustries.com','alessandro.aquino@highvoltageindustries.com')
+ WHERE email IN ('info@highvoltageindustries.com','support@highvoltageindustries.com','alessandro.aquino@highvoltageindustries.com')
    AND NOT EXISTS (SELECT 1 FROM app_users WHERE can_see_suppliers);
 
 CREATE OR REPLACE FUNCTION can_see_suppliers() RETURNS boolean
@@ -118,7 +118,7 @@ NOTIFY pgrst, 'reload schema';
 -- ─── 1. Who may see the CEO screen (being an administrator is no longer enough) ──
 ALTER TABLE app_users ADD COLUMN IF NOT EXISTS can_see_ceo boolean NOT NULL DEFAULT false;
 UPDATE app_users SET can_see_ceo = true
- WHERE email = 'info@highvoltageindustries.com' AND NOT EXISTS (SELECT 1 FROM app_users WHERE can_see_ceo);
+ WHERE email IN ('info@highvoltageindustries.com','support@highvoltageindustries.com') AND NOT EXISTS (SELECT 1 FROM app_users WHERE can_see_ceo);
 
 CREATE OR REPLACE FUNCTION can_see_ceo() RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
@@ -184,7 +184,11 @@ ALTER TABLE team_meetings ADD COLUMN IF NOT EXISTS sections jsonb NOT NULL DEFAU
 
 NOTIFY pgrst, 'reload schema';
 
+-- ════ PART 3: the owners — Adriana (info@) and Tony (support@): administrator, suppliers and CEO screen ════
+UPDATE app_users SET role = 'admin', can_see_suppliers = true, can_see_ceo = true
+ WHERE email IN ('info@highvoltageindustries.com','support@highvoltageindustries.com');
+
 COMMIT;
 
--- Check: who has the two permissions now.
-SELECT email, role, can_see_suppliers, can_see_ceo FROM app_users ORDER BY email;
+-- Check: info@ and support@ must both show admin / true / true.
+SELECT email, role, status, can_see_suppliers, can_see_ceo FROM app_users ORDER BY email;
