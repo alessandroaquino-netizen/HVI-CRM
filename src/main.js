@@ -43,7 +43,9 @@ import { renderDtcDashboard } from './views/dtcDashboard.js';
 import { initDropflow, renderMarketingOps, dropForProduct, openDropModal, openCreateDropFor } from './views/dropflow.js';
 import { fetchDropflow, subscribeToDropflow, moveLaunchDate } from './controllers/dropflow.js';
 import { initInventory, renderDtcInventory } from './views/dtcInventory.js';
-import { initTeam, renderTeamScorecard } from './views/teamScorecard.js';
+import { initTeam, renderTeamScorecard, setTeamTab } from './views/teamScorecard.js';
+import { setSuppliers, setCeoAccess } from './suppliers.js';
+import { loadSuppliers, saveDepositPct } from './controllers/suppliers.js';
 import { initAgenda, renderTeamAgenda } from './views/teamAgenda.js';
 import { renderDtcArchive } from './views/dtcArchive.js';
 import { applyTabIdentity, IS_TEST_ENV } from './appName.js';
@@ -121,6 +123,13 @@ const ALL_VIEWS = [
   'dtcProducts', 'dtcCalendar', 'dtcFinancials', 'dtcDashboard', 'dtcMarketing', 'dtcInventory', 'settings', 'necaLeads', 'dtcInvoices', 'summary', 'teamScorecard', 'dtcArchive', 'teamAgenda',
 ];
 
+// Archived products stay on record but are left out of the boards and every financial total.
+const liveProducts = () => dtcProducts.filter(p => !p.archived_at);
+const liveFinancials = () => { const gone = new Set(dtcProducts.filter(p => p.archived_at).map(p => p.id)); return dtcFinancials.filter(f => !gone.has(f.dtc_product_id)); };
+async function handleSaveTerms(code, pct) {
+  try { await saveDepositPct(code, pct); await loadSuppliers(); render(); } catch (e) { alert('Could not save the terms: ' + (e.message || e)); }
+}
+
 // ---------- render ----------
 function render() {
   renderKPIs(leads);
@@ -136,14 +145,14 @@ function render() {
   if (currentView === 'dtcArchive')        renderDtcArchive(dtcProducts, { onOpen: openDtcProductDetail, onRestore: handleRestoreDtcProduct, costs: productCosts(dtcInvoices) });
   if (currentView === 'teamAgenda')        renderTeamAgenda();
   if (currentView === 'dtcCalendar')       renderDtcCalendar(dtcProducts, dtcPhaseDates, { onMoveDrop: handleMoveDrop, onPreview: previewDropMove, onAddToPipeline: handleAddToPipeline, events: calendarEvents, onSaveEvent: async (e, id) => { await saveCalendarEvent(e, id); await refresh(); }, onDeleteEvent: async id => { await deleteCalendarEvent(id); await refresh(); } });
-  if (currentView === 'dtcFinancials')     renderDtcFinancials(dtcFinancials, dtcProducts, productCosts(dtcInvoices));
-  if (currentView === 'dtcDashboard')      renderDtcDashboard(dtcProducts, dtcFinancials);
+  if (currentView === 'dtcFinancials')     renderDtcFinancials(liveFinancials(), liveProducts(), productCosts(dtcInvoices), { archived: dtcFinancials.length - liveFinancials().length, rerender: render, onSaveTerms: handleSaveTerms });
+  if (currentView === 'dtcDashboard')      renderDtcDashboard(liveProducts(), liveFinancials());
   if (currentView === 'dtcMarketing')      renderMarketingOps();
   if (currentView === 'dtcInventory')      renderDtcInventory();
   if (currentView === 'teamScorecard')     renderTeamScorecard();
   if (currentView === 'settings')          renderSettings(appUsers, myEmail, settingsHandlers);
   if (currentView === 'necaLeads')         renderNecaLeads(necaLeads, { onOpen: openNecaDetail, onMatch: handleNecaMatch, onAdd: openAddPotentialLead });
-  if (currentView === 'summary')           renderSummary({ leads, necaLeads, products: dtcProducts.filter(p => !p.archived_at), financials: dtcFinancials, invoices: dtcInvoices, dropflow, inventory: dtcInventory, can: canView, email: myEmail, isAdmin: isAdmin() });
+  if (currentView === 'summary')           renderSummary({ leads, necaLeads, products: liveProducts(), financials: liveFinancials(), invoices: dtcInvoices, dropflow, inventory: dtcInventory, can: canView, email: myEmail, isAdmin: isAdmin() });
   if (currentView === 'dtcInvoices')       renderDtcInvoices(dtcInvoices, dtcProducts, { onUpload: handleInvoiceUpload, onOpen: openInvoiceDetail, costs: productCosts(dtcInvoices), rerender: render });
 }
 
@@ -153,7 +162,7 @@ async function applyMock() {
   leads = m.mockLeads(); projects = m.mockProjects(leads); dtcProducts = m.mockDtcProducts(); dtcFinancials = m.mockDtcFinancials(dtcProducts);
   dtcInvoices = m.mockInvoices(dtcProducts); necaLeads = m.mockNeca(leads); necaLoaded = true;
   projectStageDates = []; projectActivity = []; leadActivity = []; dtcMarketing = []; dtcVariants = []; dtcPhaseDates = []; dtcAliases = []; appUsers = [];
-  dtcInventory = m.mockInventory(dtcProducts); dropflow = await m.mockDropflow(dtcProducts); kpiData = await m.mockKpis(); appUsers = [{ email: 'demo@highvoltageindustries.com', full_name: 'Demo Admin', role: 'admin', status: 'active', pages: [] }, { email: 'aira.viray@highvoltageindustries.com', full_name: 'Aira Viray', role: 'member', status: 'active', pages: [] }];
+  dtcInventory = m.mockInventory(dtcProducts); dropflow = await m.mockDropflow(dtcProducts); kpiData = await m.mockKpis(); m.mockSuppliers(setSuppliers, !new URLSearchParams(location.search).has('restricted')); setCeoAccess(!new URLSearchParams(location.search).has('restricted')); appUsers = [{ email: 'demo@highvoltageindustries.com', full_name: 'Demo Admin', role: 'admin', status: 'active', pages: [] }, { email: 'aira.viray@highvoltageindustries.com', full_name: 'Aira Viray', role: 'member', status: 'active', pages: [] }];
   render();
 }
 
@@ -720,9 +729,9 @@ function openSkuImport() {
       for (const it of items) {
         let id = it.productId;
         if (!id) {
-          id = await saveDtcProduct({ name: it.productName, product_type: it.type, category: 'restock', phase: 'warehouse', manufacturer: 'print-theory',
+          id = await saveDtcProduct({ name: it.productName, product_type: it.type, category: 'restock', phase: 'warehouse', manufacturer: 'sup-03',
             units_ordered: it.variants.reduce((a, v) => a + (v.units_ordered || 0), 0) }, null);
-          await saveDtcFinancial({ dtc_product_id: id, product_name: it.productName, manufacturer: 'print-theory' }, null);
+          await saveDtcFinancial({ dtc_product_id: id, product_name: it.productName, manufacturer: 'sup-03' }, null);
           created++;
         }
         const r = await upsertVariantsBySku(id, it.variants);
@@ -844,8 +853,9 @@ function applyNavAccess() {
 }
 
 // ---------- auth ----------
-function showApp(user, access) {
+async function showApp(user, access) {
   setMyAccess(access);
+  if (!MOCK) await loadSuppliers();
   myEmail = (user.email || '').toLowerCase();
   setMyEmailAddr(myEmail);
   document.getElementById('loginShell').classList.add('hidden');
@@ -931,7 +941,7 @@ async function bootstrap() {
     refresh, canEditSettings: () => isAdmin(), email: () => myEmail, syncProductDate: (productId, date) => updateDtcDropDate(productId, date), openProduct: id => { closeModal(); setView('dtcProducts'); openDtcProductDetail(id); },
   });
   initTeam({ get: () => kpiData, isAdmin, refresh, users: () => appUsers, email: () => myEmail });
-  initAgenda({ users: () => appUsers, email: () => myEmail, openScorecard: () => setView('teamScorecard'), mock: MOCK });
+  initAgenda({ users: () => appUsers, email: () => myEmail, openScorecard: tab => { setTeamTab(tab); setView('teamScorecard'); }, products: () => dtcProducts, kpis: () => kpiData, mock: MOCK });
   initInventory({ get: () => ({ products: dtcProducts, inventory: dtcInventory, variants: dtcVariants, costs: productCosts(dtcInvoices) }), refresh });
   wireEvents();
   initResponsive();

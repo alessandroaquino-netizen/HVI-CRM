@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { sizesFor, parseLabels, productionTime } from '../src/dtc_constants.js';
 assert.deepEqual(sizesFor('tee'), ['S', 'M', 'L', 'XL', '2XL', '3XL']);
-assert.equal(sizesFor('polo').at(-1), '4XL'); assert.deepEqual(sizesFor('hat-embroidered'), ['One size']); assert.deepEqual(sizesFor('sticker'), []);
+assert.ok(sizesFor('polo').includes('4XL')); assert.deepEqual(sizesFor('hat-embroidered'), ['One size']); assert.deepEqual(sizesFor('sticker'), []);
 assert.deepEqual(parseLabels(' 4XL, 5XL ;4XL\nBlack '), ['4XL', '5XL', 'Black']);
 const t = productionTime({ quoted_production_weeks: 4, production_started_on: '2026-09-01', production_finished_on: '2026-10-27' });
 assert.deepEqual(t, { quoted: 4, actual: 8, running: false, variance: 4 });

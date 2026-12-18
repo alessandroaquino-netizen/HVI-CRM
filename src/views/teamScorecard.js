@@ -1,4 +1,5 @@
 // Team Scorecard (weekly KPI grid) and Rocks (quarterly priorities). Everyone reads; only administrators edit.
+import { canSeeCeo } from '../suppliers.js';
 import { quarterWeeks, currentQuarter, nextQuarter, evaluateKpi, summarize, weekStatus, weeklyTarget, qtdTarget, STATUS_LABEL, fmtValue, fmtTarget, mondayOf } from '../kpi/status.js';
 import { saveKpiValue, saveKpi, deleteKpi, saveRock, setRockStatus, deleteRock, startNextQuarter, mapOwners } from '../controllers/kpi.js';
 
@@ -26,6 +27,7 @@ function wireOwner(q, id) { q('#' + id + 'Sel')?.addEventListener('change', e =>
 let ctx = null;
 const st = { tab: 'scorecard', quarter: null, owner: 'all', status: 'all', q: '' };
 export function initTeam(c) { ctx = c; }
+export const setTeamTab = tab => { st.tab = tab === 'rocks' ? 'rocks' : 'scorecard'; };
 
 function model() {
   const { kpis, values, rocks, rockKpis } = ctx.get();
@@ -41,17 +43,18 @@ function model() {
 export function renderTeamScorecard() {
   const el = document.getElementById('teamScorecardView'); if (!el || !ctx) return;
   const m = model(); const admin = ctx.isAdmin();
-  if (st.tab === 'ceo' && !admin) st.tab = 'scorecard';
+  const ceo = canSeeCeo();
+  if (st.tab === 'ceo' && !ceo) st.tab = 'scorecard';
   const quarterOpts = (m.quarters.length ? m.quarters : [st.quarter]).map(q => `<option value="${q}"${q === st.quarter ? ' selected' : ''}>${q.replace('-', ' ')}</option>`).join('');
   el.innerHTML = `
     <div class="sc-head">
-      <div class="mo-tabs" role="tablist"><button class="mo-tab${st.tab === 'scorecard' ? ' active' : ''}" data-sc-tab="scorecard">Scorecard</button><button class="mo-tab${st.tab === 'rocks' ? ' active' : ''}" data-sc-tab="rocks">Rocks</button>${admin ? `<button class="mo-tab${st.tab === 'ceo' ? ' active' : ''}" data-sc-tab="ceo" title="Founders-only KPIs, kept apart from the team scorecard">CEO Dashboard</button>` : ''}</div>
+      <div class="mo-tabs" role="tablist"><button class="mo-tab${st.tab === 'scorecard' ? ' active' : ''}" data-sc-tab="scorecard">Scorecard</button><button class="mo-tab${st.tab === 'rocks' ? ' active' : ''}" data-sc-tab="rocks">Rocks</button>${ceo ? `<button class="mo-tab${st.tab === 'ceo' ? ' active' : ''}" data-sc-tab="ceo" title="Founders-only KPIs, kept apart from the team scorecard">CEO Dashboard</button>` : ''}</div>
       <select id="scQuarter" aria-label="Quarter">${quarterOpts}</select>
       <div class="sc-head-actions">
         ${admin ? `<button class="btn btn-accent" id="scAdd">${st.tab === 'rocks' ? 'Add rock' : 'Add KPI'}</button><button class="btn" id="scMap">Map owners</button><button class="btn" id="scNextQ">Start ${nextQuarter(st.quarter).replace('-', ' ')}</button>` : '<span class="sc-ro">View only — administrators update the numbers</span>'}
       </div>
     </div>
-    ${st.tab === 'rocks' ? rocksHtml(m, admin) : scorecardHtml(m, admin, st.tab === 'ceo' && admin ? 'founders' : 'team')}`;
+    ${st.tab === 'rocks' ? rocksHtml(m, admin) : st.tab === 'ceo' ? scorecardHtml(m, admin, 'founders') + rocksHtml(m, admin, 'founders') : scorecardHtml(m, admin)}`;
   wire(el, m, admin);
 }
 
@@ -98,12 +101,15 @@ function scorecardHtml(m0, admin, audience = 'team') {
 }
 
 // ─── Rocks ───────────────────────────────────────────────────────────────
-function rocksHtml(m, admin) {
-  if (!m.rocksQ.length) return `<div style="color:var(--text3)">No rocks for this quarter yet.${admin ? ' Use “Add rock”.' : ''}</div>`;
-  const owners = [...new Set(m.rocksQ.map(r => r.owner_name))];
+// audience 'team' = the Rocks tab; 'founders' = CEO rocks, shown under the CEO KPIs.
+function rocksHtml(m, admin, audience = 'team') {
+  const list = m.rocksQ.filter(r => (r.visibility === 'founders' ? 'founders' : 'team') === audience);
+  const head = audience === 'founders' ? `<div class="rk-ceo-head"><h3>CEO rocks</h3>${admin ? '<button class="btn btn-sm btn-accent" id="scAddCeoRock">Add CEO rock</button>' : ''}</div>` : '';
+  if (!list.length) return head + `<div style="color:var(--text3)">No ${audience === 'founders' ? 'CEO ' : ''}rocks for this quarter yet.${admin && audience === 'team' ? ' Use “Add rock”.' : ''}</div>`;
+  const owners = [...new Set(list.map(r => r.owner_name))];
   const kpiById = new Map(m.kpis.map(k => [k.id, k]));
-  return `<div class="mo-note">Rocks are the 2–3 big priorities each person owns for the quarter. The KPIs under each rock are the numbers it should move.</div>
-    <div class="rk-grid">${owners.map(o => `<section class="rk-col"><h3>${esc(o)}</h3>${m.rocksQ.filter(r => r.owner_name === o).sort((a, b) => a.position - b.position).map(r => {
+  return `${head}<div class="mo-note">Rocks are the 2–3 big priorities each person owns for the quarter. The KPIs under each rock are the numbers it should move.</div>
+    <div class="rk-grid">${owners.map(o => `<section class="rk-col"><h3>${esc(o)}</h3>${list.filter(r => r.owner_name === o).sort((a, b) => a.position - b.position).map(r => {
       const linked = m.rockKpis.filter(l => l.rock_id === r.id).map(l => kpiById.get(l.kpi_id)).filter(Boolean);
       return `<article class="rk-card"><div class="rk-top"><span class="rk-n">Rock ${r.position}</span>${admin ? `<select data-rock-status="${r.id}" class="rk-status ${r.status}">${Object.entries(ROCK_STATUS).map(([k, l]) => `<option value="${k}"${k === r.status ? ' selected' : ''}>${l}</option>`).join('')}</select>` : `<span class="rk-status ${r.status}">${ROCK_STATUS[r.status]}</span>`}</div>
         <h4>${esc(r.title)}</h4><p>${esc(r.tactics || '')}</p>
@@ -123,6 +129,7 @@ function wire(el, m, admin) {
   if (!admin) return;
   el.querySelectorAll('[data-cell]').forEach(td => td.addEventListener('click', () => openCellModal(td.dataset.cell, td.dataset.week)));
   el.querySelector('#scAdd')?.addEventListener('click', () => (st.tab === 'rocks' ? openRockModal(null) : openKpiModal(null)));
+  el.querySelector('#scAddCeoRock')?.addEventListener('click', () => openRockModal(null, 'founders'));
   el.querySelector('#scMap')?.addEventListener('click', openMapOwners);
   el.querySelector('#scNextQ')?.addEventListener('click', async () => {
     const target = nextQuarter(st.quarter);
@@ -208,20 +215,20 @@ function openKpiModal(id) {
         <div class="form-row"><label>Quarter-to-date is</label>${sel('kAgg', [['none', 'Typed from the source tool'], ['sum', 'Sum of the weeks'], ['latest', 'Latest value'], ['avg', 'Average']], k.aggregation)}</div>
         <div class="form-row"><label>Data source</label>${sel('kSrc', [['manual', 'Manual'], ['shopify', 'Shopify'], ['klaviyo', 'Klaviyo'], ['meta', 'Meta Ads'], ['google', 'Google Ads'], ['ga4', 'GA4']], k.source || 'manual')}</div></div>
       <div class="form-row"><label>Note (optional)</label><input id="kNote" value="${esc(k.note || '')}"></div>
-      <div class="form-row"><label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0"><input type="checkbox" id="kFounders" ${k.visibility === 'founders' ? 'checked' : ''}> Founders only: visible to administrators, hidden from the rest of the team</label></div>
+      ${canSeeCeo() ? `<div class="form-row"><label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0"><input type="checkbox" id="kFounders" ${k.visibility === 'founders' ? 'checked' : ''}> CEO KPI: only people with CEO access see it</label></div>` : ''}
     </div>
     <div class="modal-footer">${id ? '<button class="btn btn-danger" id="kDel" style="margin-right:auto">Delete</button>' : ''}<button class="btn" data-close>Cancel</button><button class="btn btn-accent" id="kSave">Save</button></div>`);
   wireOwner(q, 'kOwner');
   q('#kDel')?.addEventListener('click', async () => { if (confirm('Delete this KPI and all its weekly numbers? This cannot be undone.')) { try { await deleteKpi(id); close(); await ctx.refresh(); } catch (e) { alert('Could not delete: ' + (e.message || e)); } } });
   q('#kSave').addEventListener('click', async () => {
-    const row = { quarter: k.quarter, name: q('#kName').value, ...readOwner(q, 'kOwner'), visibility: q('#kFounders').checked ? 'founders' : 'team', group_name: q('#kGroup').value, unit: q('#kUnit').value, target_value: q('#kTarget').value, target_scope: q('#kScope').value, direction: q('#kDir').value, aggregation: q('#kAgg').value, source: q('#kSrc').value, note: q('#kNote').value, sort_order: id ? undefined : (Math.max(0, ...m.kpis.map(x => x.sort_order || 0)) + 10) };
+    const row = { quarter: k.quarter, name: q('#kName').value, ...readOwner(q, 'kOwner'), visibility: q('#kFounders')?.checked ? 'founders' : (canSeeCeo() ? 'team' : (k.visibility || 'team')), group_name: q('#kGroup').value, unit: q('#kUnit').value, target_value: q('#kTarget').value, target_scope: q('#kScope').value, direction: q('#kDir').value, aggregation: q('#kAgg').value, source: q('#kSrc').value, note: q('#kNote').value, sort_order: id ? undefined : (Math.max(0, ...m.kpis.map(x => x.sort_order || 0)) + 10) };
     if (!row.name.trim() || !row.owner_name.trim()) return alert('Add a name and an owner.');
     try { await saveKpi(row, id); close(); await ctx.refresh(); } catch (e) { alert('Could not save: ' + (e.message || e)); }
   });
 }
 
-function openRockModal(id) {
-  const m = model(); const r = id ? m.rocks.find(x => x.id === id) : { quarter: st.quarter, owner_name: '', position: 1, title: '', tactics: '', status: 'not_started' };
+function openRockModal(id, audience = 'team') {
+  const m = model(); const r = id ? m.rocks.find(x => x.id === id) : { quarter: st.quarter, visibility: audience, owner_name: '', position: 1, title: '', tactics: '', status: 'not_started' };
   const linked = new Set(m.rockKpis.filter(l => l.rock_id === id).map(l => l.kpi_id));
   const { close, q, box } = openBox(`<div class="modal-header"><h3>${id ? 'Edit rock' : 'Add rock'} · ${esc(r.quarter.replace('-', ' '))}</h3><button class="btn btn-sm btn-ghost" data-close>✕</button></div>
     <div class="modal-body">
@@ -230,13 +237,13 @@ function openRockModal(id) {
         <div class="form-row"><label>Status</label><select id="rStatus">${Object.entries(ROCK_STATUS).map(([k, l]) => `<option value="${k}"${k === r.status ? ' selected' : ''}>${l}</option>`).join('')}</select></div></div>
       <div class="form-row"><label>Title</label><input id="rTitle" value="${esc(r.title)}"></div>
       <div class="form-row"><label>Tactics / notes</label><textarea id="rTactics" rows="5">${esc(r.tactics || '')}</textarea></div>
-      <div class="form-row"><label>KPIs this rock should move</label><div class="rk-pick">${m.qk.map(k => `<label><input type="checkbox" value="${k.id}"${linked.has(k.id) ? ' checked' : ''}> ${esc(k.name)} <small>${esc(k.owner_name)}</small></label>`).join('')}</div></div>
+      <div class="form-row"><label>KPIs this rock should move</label><div class="rk-pick">${m.qk.filter(k => (k.visibility === 'founders') === (r.visibility === 'founders')).map(k => `<label><input type="checkbox" value="${k.id}"${linked.has(k.id) ? ' checked' : ''}> ${esc(k.name)} <small>${esc(k.owner_name)}</small></label>`).join('')}</div></div>
     </div>
     <div class="modal-footer">${id ? '<button class="btn btn-danger" id="rDel" style="margin-right:auto">Delete</button>' : ''}<button class="btn" data-close>Cancel</button><button class="btn btn-accent" id="rSave">Save</button></div>`);
   wireOwner(q, 'rOwner');
   q('#rDel')?.addEventListener('click', async () => { if (confirm('Delete this rock?')) { try { await deleteRock(id); close(); await ctx.refresh(); } catch (e) { alert('Could not delete: ' + (e.message || e)); } } });
   q('#rSave').addEventListener('click', async () => {
-    const row = { quarter: r.quarter, ...readOwner(q, 'rOwner'), position: +q('#rPos').value, title: q('#rTitle').value, tactics: q('#rTactics').value, status: q('#rStatus').value };
+    const row = { quarter: r.quarter, visibility: r.visibility || 'team', ...readOwner(q, 'rOwner'), position: +q('#rPos').value, title: q('#rTitle').value, tactics: q('#rTactics').value, status: q('#rStatus').value };
     if (!row.title.trim() || !row.owner_name.trim()) return alert('Add an owner and a title.');
     const ids = [...box.querySelectorAll('.rk-pick input:checked')].map(i => i.value);
     try { await saveRock(row, ids, id); close(); await ctx.refresh(); } catch (e) { alert('Could not save: ' + (e.message || e)); }

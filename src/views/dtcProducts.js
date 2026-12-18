@@ -1,3 +1,4 @@
+import { supplierLabel, depositPctFor } from '../suppliers.js';
 import { DTC_PHASES, PRODUCT_TYPES, PRODUCT_CATEGORIES, PRIORITIES, MANUFACTURERS, blackoutWarnings, calcDropRisk, daysInPhase, weeksUntilDrop, getLeadWeeks, phaseDatesForProduct, CARRIERS, trackingUrl, daysToDelivery, bestEta, productionTime, planBackward, sizesFor } from '../dtc_constants.js';
 import { pickSizes } from './sizePicker.js';
 import { formatDate } from '../utils.js';
@@ -38,9 +39,9 @@ function productCard(p) {
   const risk  = calcDropRisk(p);
   const weeks = weeksUntilDrop(p);
   const mfr   = MANUFACTURERS.find(m => m.id === p.manufacturer);
-  const payBadge = (p.manufacturer === 'bing-bing' || p.manufacturer === 'screen-printer' || p.manufacturer === 'print-theory' || p.manufacturer === 'alibaba')
-    ? `<span style="font-size:9px;font-family:var(--mono);padding:1px 5px;border-radius:3px;background:${p.deposit_50_paid?'rgba(76,175,125,.2)':'rgba(224,85,85,.15)'};color:${p.deposit_50_paid?'var(--green)':'var(--red)'}">50%D</span>
-       <span style="font-size:9px;font-family:var(--mono);padding:1px 5px;border-radius:3px;background:${p.final_50_paid?'rgba(76,175,125,.2)':'rgba(224,85,85,.15)'};color:${p.final_50_paid?'var(--green)':'var(--red)'}">50%F</span>`
+  const payBadge = ['sup-01', 'sup-02', 'sup-03', 'sup-04'].includes(p.manufacturer)
+    ? `<span style="font-size:9px;font-family:var(--mono);padding:1px 5px;border-radius:3px;background:${p.deposit_50_paid?'rgba(76,175,125,.2)':'rgba(224,85,85,.15)'};color:${p.deposit_50_paid?'var(--green)':'var(--red)'}">${depositPctFor(p.manufacturer) >= 100 ? 'Paid' : (depositPctFor(p.manufacturer) ?? 50) + '%D'}</span>
+       <span style="font-size:9px;font-family:var(--mono);padding:1px 5px;border-radius:3px;background:${p.final_50_paid?'rgba(76,175,125,.2)':'rgba(224,85,85,.15)'};color:${p.final_50_paid?'var(--green)':'var(--red)'}">${depositPctFor(p.manufacturer) >= 100 ? 'Full' : (100 - (depositPctFor(p.manufacturer) ?? 50)) + '%F'}</span>`
     : '';
   const preMktBadge = p.premarketing_started_at
     ? `<span style="font-size:9px;font-family:var(--mono);padding:1px 5px;border-radius:3px;background:rgba(155,127,232,.2);color:var(--purple)">Pre-mkt</span>`
@@ -136,7 +137,7 @@ export function renderDtcProducts(products, { onRefreshTracking } = {}) {
   const clr = el.querySelector('#clearDtcFilters');
   if (clr) clr.addEventListener('click', () => { activeFilters = { type:'', category:'', manufacturer:'' }; renderDtcProducts(products); });
 
-  const dtcRow = p => ({ id: p.id, type: 'dtc', primary: p.name, secondary: [p.phase, p.manufacturer].filter(Boolean).join(' · '), value: p.drop_date ? formatDate(p.drop_date) : '' });
+  const dtcRow = p => ({ id: p.id, type: 'dtc', primary: p.name, secondary: [p.phase, supplierLabel(p.manufacturer)].filter(Boolean).join(' · '), value: p.drop_date ? formatDate(p.drop_date) : '' });
   const overdueList = products.filter(p => calcDropRisk(p) === 'overdue');
   const atRiskList  = products.filter(p => calcDropRisk(p) === 'at-risk');
   const orderedList = products.filter(p => ['sampling','production','shipping','warehouse'].includes(p.phase));
@@ -330,8 +331,8 @@ export function renderDtcProductDetail(p, phaseDates, variants, { cost, onSaveLi
     hit('Units', unitsOrdered ? Number(unitsOrdered).toLocaleString() : '—', p.units_received ? `${Number(p.units_received).toLocaleString()} received` : (p.units_ordered ? 'ordered' : 'planned')),
     hit('Cost / unit', cpu ? '$' + cpu.perUnit.toFixed(2) : '—', cpu ? 'landed, from invoice' : 'no invoice yet', cpu ? 'var(--accent)' : '', 'Goods, photography, freight and fees per unit, from the latest invoice'),
     hit('Unit price', priceTxt, prices.length ? 'retail, from sizes' : 'set in Sizes & SKUs'),
-    hit('50% deposit', p.deposit_50_paid ? '✓ Paid' : '✗ Pending', '', p.deposit_50_paid ? 'var(--green)' : 'var(--red)'),
-    hit('Final 50%', p.final_50_paid ? '✓ Paid' : '✗ Pending', '', p.final_50_paid ? 'var(--green)' : 'var(--red)'),
+    hit(`${depositPctFor(p.manufacturer) ?? 50}% deposit`, p.deposit_50_paid ? '✓ Paid' : '✗ Pending', '', p.deposit_50_paid ? 'var(--green)' : 'var(--red)'),
+    hit(`Final ${100 - (depositPctFor(p.manufacturer) ?? 50)}%`, p.final_50_paid ? '✓ Paid' : '✗ Pending', '', p.final_50_paid ? 'var(--green)' : 'var(--red)'),
   ].join('');
   const moreDetails = `<div class="section-divider">More details</div>
       <div class="detail-grid" style="margin-top:10px">
@@ -518,8 +519,8 @@ export function renderDtcProductForm(p = {}, editingId, { onSave }) {
       <div class="form-row"><label>Figma link</label><input id="df_figma" value="${p.figma_link||''}" placeholder="https://figma.com/..."></div>
       <div class="form-row"><label>Tech pack link</label><input id="df_techpack" value="${p.tech_pack_link||''}" placeholder="https://..."></div>
       <div style="margin:.75rem 0;display:flex;gap:1.5rem;flex-wrap:wrap">
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" id="df_dep50" ${p.deposit_50_paid?'checked':''}> 50% deposit paid</label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" id="df_fin50" ${p.final_50_paid?'checked':''}> Final 50% paid</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" id="df_dep50" ${p.deposit_50_paid?'checked':''}> Deposit paid</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" id="df_fin50" ${p.final_50_paid?'checked':''}> Final payment paid</label>
       </div>
       ${isSampling ? `
       <div class="section-divider" style="margin:.75rem 0">Sampling</div>

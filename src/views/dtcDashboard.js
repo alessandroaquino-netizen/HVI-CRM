@@ -1,3 +1,4 @@
+import { supplierLabel } from '../suppliers.js';
 import { fill } from '../theme.js';
 import { DTC_PHASES, PRODUCT_TYPES, calcDropRisk, weeksUntilDrop } from '../dtc_constants.js';
 import { formatDate } from '../utils.js';
@@ -223,14 +224,14 @@ export function renderDtcDashboard(products, financials) {
         <div class="kpi-card" data-kpi="depositPending" style="${depositPending > 0 ? 'border-color:rgba(240,192,64,.4)' : ''}">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <div><div class="kpi-label">Deposits pending</div>
-            <div style="font-size:11px;color:var(--text3)">50% upfront — Bing Bing</div></div>
+            <div style="font-size:11px;color:var(--text3)">Deposits not yet paid</div></div>
             <div style="font-size:22px;font-weight:500;color:${depositPending > 0 ? 'var(--accent)' : 'var(--text3)'}">$${depositPending.toLocaleString()}</div>
           </div>
         </div>
         <div class="kpi-card" data-kpi="finalPending" style="${finalPending > 0 ? 'border-color:rgba(224,85,85,.4)' : ''}">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <div><div class="kpi-label">Final payments pending</div>
-            <div style="font-size:11px;color:var(--text3)">50% on shipment</div></div>
+            <div style="font-size:11px;color:var(--text3)">Due on shipment</div></div>
             <div style="font-size:22px;font-weight:500;color:${finalPending > 0 ? 'var(--red)' : 'var(--text3)'}">$${finalPending.toLocaleString()}</div>
           </div>
         </div>
@@ -285,8 +286,8 @@ export function renderDtcDashboard(products, financials) {
       </div>`).join('')}
   </div>`;
 
-  const dtcRow = p => ({ id: p.id, type: 'dtc', primary: p.name, secondary: [p.phase, p.manufacturer].filter(Boolean).join(' · '), value: p.drop_date ? formatDate(p.drop_date) : '' });
-  const finRow = f => ({ id: f.dtc_product_id || null, type: 'dtc', primary: f.product_name || '—', secondary: [f.manufacturer, f.invoice_number].filter(Boolean).join(' · '), value: '' });
+  const dtcRow = p => ({ id: p.id, type: 'dtc', primary: p.name, secondary: [p.phase, supplierLabel(p.manufacturer)].filter(Boolean).join(' · '), value: p.drop_date ? formatDate(p.drop_date) : '' });
+  const finRow = f => ({ id: f.dtc_product_id || null, type: 'dtc', primary: f.product_name || '—', secondary: [supplierLabel(f.manufacturer), f.invoice_number].filter(Boolean).join(' · '), value: '' });
   const drilldowns = {
     overdue:       () => renderListDetail('Overdue Products', 'Past achievable lead time for the drop date', overdue.map(dtcRow)),
     atRisk:        () => renderListDetail('At-Risk Products', 'Tight on lead time', atRisk.map(dtcRow)),

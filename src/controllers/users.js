@@ -18,21 +18,23 @@ export async function fetchAppUsers() {
   return data || [];
 }
 
-export async function inviteUser({ email, full_name, role, pages }, invitedBy) {
+export async function inviteUser({ email, full_name, role, pages, can_see_suppliers, can_see_ceo }, invitedBy) {
   const { error } = await supabase.from('app_users').insert({
     email: email.trim().toLowerCase(),
     full_name: full_name?.trim() || null,
     role,
     pages: role === 'admin' ? [] : pages,
+    ...(can_see_suppliers === undefined ? {} : { can_see_suppliers }),
+    ...(can_see_ceo === undefined ? {} : { can_see_ceo }),
     status: 'invited',
     invited_by: invitedBy,
   });
   if (error) throw error;
 }
 
-export async function updateAppUser(id, { full_name, role, pages }) {
+export async function updateAppUser(id, { full_name, role, pages, can_see_suppliers, can_see_ceo }) {
   const { error } = await supabase.from('app_users')
-    .update({ full_name: full_name?.trim() || null, role, pages: role === 'admin' ? [] : pages })
+    .update({ full_name: full_name?.trim() || null, role, pages: role === 'admin' ? [] : pages, ...(can_see_suppliers === undefined ? {} : { can_see_suppliers }), ...(can_see_ceo === undefined ? {} : { can_see_ceo }) })
     .eq('id', id);
   if (error) throw error;
 }

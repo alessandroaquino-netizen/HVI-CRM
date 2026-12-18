@@ -35,24 +35,24 @@ export function mockDtcProducts() {
   return [
     P('Kids Pajamas (collab)', 'other', 'new-design', 'shipping', 'other', day(-8), { units_ordered: 200, quoted_production_weeks: 4, production_started_on: day(-70), production_finished_on: day(-6), carrier: 'ups', tracking_number: '1Z999AA10123456784', shipped_date: day(-6), estimated_delivery_date: day(5) }),
     P('Strictly Wild Knife (drop-ship)', 'other', 'new-design', 'warehouse', 'other', day(21), { fulfillment: 'dropship' }),
-    P('Flannel - Black/Yellow OG', 'flannel', 'new-design', 'warehouse', 'bing-bing', day(-40), { units_ordered: 317, est_cost: 5122 }),
-    P('Flannel - Red', 'flannel', 'new-design', 'production', 'bing-bing', day(24), { units_ordered: 315, est_cost: 4782 }),
-    P('Flannel - Olive', 'flannel', 'new-design', 'production', 'bing-bing', day(24), { units_ordered: 315, est_cost: 4782 }),
-    P('Flannel - Blue/Grey', 'flannel', 'new-design', 'production', 'bing-bing', day(38), { units_ordered: 325, est_cost: 3766 }),
-    P('Arc Button Up - Blue', 'button-up', 'new-design', 'shipping', 'bing-bing', day(12), { units_ordered: 310, est_cost: 4396, priority: 'high', carrier: 'fedex', tracking_number: '771234567890', shipped_date: day(-5), estimated_delivery_date: day(4) }),
-    P('Arc Button Up - Pink', 'button-up', 'new-design', 'production', 'bing-bing', day(-9), { units_ordered: 325, est_cost: 4546 }),
-    P('White Bucket Truck Polo (Reorder)', 'polo', 'restock', 'shipping', 'bing-bing', day(9), { units_ordered: 323, est_cost: 3512, carrier: 'dhl', tracking_number: '4455667788', shipped_date: day(-14), estimated_delivery_date: day(-2) }),
-    P('Black Performance Hoodie 2.0', 'hoodie', 'new-design', 'sampling', 'bing-bing', day(70), { units_ordered: 165, est_cost: 2709 }),
-    P('Camo Style Polo', 'polo', 'new-design', 'design', 'bing-bing', day(120)),
-    P('Foreman - Olive Button Up', 'button-up', 'new-design', 'production', 'bing-bing', day(30)),
-    P('Foreman - Navy Blue Button Up', 'button-up', 'new-design', 'production', 'bing-bing', day(30)),
-    P('Foreman Black Long Sleeve', 'long-sleeve-button-up', 'new-design', 'tech-pack', 'bing-bing', ''),
-    P('Subtle Hawaiian Button Up', 'button-up', 'new-design', 'warehouse', 'bing-bing', day(-60)),
-    P('Black Overtime Polo', 'polo', 'new-design', 'warehouse', 'bing-bing', day(-45)),
-    P('Blackout Islander Button Up', 'button-up', 'new-design', 'production', 'bing-bing', day(60), { premarketing_started_at: day(-3) }),
-    P('Neon Islander Button Up', 'button-up', 'new-design', 'production', 'bing-bing', day(60)),
-    P('Skeleton Crew Tee', 'tee', 'restock', 'idea', 'print-theory', day(150)),
-    P('Black Bolt Trucker', 'hat-embroidered', 'restock', 'sampling', 'print-theory', day(95)),
+    P('Flannel - Black/Yellow OG', 'flannel', 'new-design', 'warehouse', 'sup-01', day(-40), { units_ordered: 317, est_cost: 5122 }),
+    P('Flannel - Red', 'flannel', 'new-design', 'production', 'sup-01', day(24), { units_ordered: 315, est_cost: 4782 }),
+    P('Flannel - Olive', 'flannel', 'new-design', 'production', 'sup-01', day(24), { units_ordered: 315, est_cost: 4782 }),
+    P('Flannel - Blue/Grey', 'flannel', 'new-design', 'production', 'sup-01', day(38), { units_ordered: 325, est_cost: 3766 }),
+    P('Arc Button Up - Blue', 'button-up', 'new-design', 'shipping', 'sup-01', day(12), { units_ordered: 310, est_cost: 4396, priority: 'high', carrier: 'fedex', tracking_number: '771234567890', shipped_date: day(-5), estimated_delivery_date: day(4) }),
+    P('Arc Button Up - Pink', 'button-up', 'new-design', 'production', 'sup-01', day(-9), { units_ordered: 325, est_cost: 4546 }),
+    P('White Bucket Truck Polo (Reorder)', 'polo', 'restock', 'shipping', 'sup-01', day(9), { units_ordered: 323, est_cost: 3512, carrier: 'dhl', tracking_number: '4455667788', shipped_date: day(-14), estimated_delivery_date: day(-2) }),
+    P('Black Performance Hoodie 2.0', 'hoodie', 'new-design', 'sampling', 'sup-01', day(70), { units_ordered: 165, est_cost: 2709 }),
+    P('Camo Style Polo', 'polo', 'new-design', 'design', 'sup-01', day(120)),
+    P('Foreman - Olive Button Up', 'button-up', 'new-design', 'production', 'sup-01', day(30)),
+    P('Foreman - Navy Blue Button Up', 'button-up', 'new-design', 'production', 'sup-01', day(30)),
+    P('Foreman Black Long Sleeve', 'long-sleeve-button-up', 'new-design', 'tech-pack', 'sup-01', ''),
+    P('Subtle Hawaiian Button Up', 'button-up', 'new-design', 'warehouse', 'sup-01', day(-60)),
+    P('Black Overtime Polo', 'polo', 'new-design', 'warehouse', 'sup-01', day(-45)),
+    P('Blackout Islander Button Up', 'button-up', 'new-design', 'production', 'sup-01', day(60), { premarketing_started_at: day(-3) }),
+    P('Neon Islander Button Up', 'button-up', 'new-design', 'production', 'sup-01', day(60)),
+    P('Skeleton Crew Tee', 'tee', 'restock', 'idea', 'sup-03', day(150)),
+    P('Black Bolt Trucker', 'hat-embroidered', 'restock', 'sampling', 'sup-03', day(95)),
   ];
 }
 
@@ -69,9 +69,9 @@ export function mockInvoices(products) {
   const p = n => products.find(x => x.name === n)?.id;
   const line = (i, d, t, q, u, a, pid) => ({ id: uid('il'), position: i, description: d, line_type: t, quantity: q, unit_price: u, amount: a, packed_quantity: q, dtc_product_id: pid, allocation: 'dtc', split_of: null, note: '' });
   return [
-    { id: 'inv1', manufacturer: 'bing-bing', invoice_number: 'HVI2626', doc_type: 'proforma', invoice_date: day(-55), total_amount: 4396, deposit_paid: null, balance_due: null, refs: ['HVI2626'], deposits: [], warnings: [], extraction_method: 'rules', file_path: null,
+    { id: 'inv1', manufacturer: 'sup-01', invoice_number: 'HVI2626', doc_type: 'proforma', invoice_date: day(-55), total_amount: 4396, deposit_paid: null, balance_due: null, refs: ['HVI2626'], deposits: [], warnings: [], extraction_method: 'rules', file_path: null,
       lines: [line(0, 'New Arc Button Up Shirt', 'product', 310, 10, 3100, p('Arc Button Up - Blue')), line(1, 'photography', 'photography', 1, 45, 45, p('Arc Button Up - Blue')), line(2, 'Fedex Fee', 'shipping', null, null, 1251, p('Arc Button Up - Blue'))] },
-    { id: 'inv2', manufacturer: 'bing-bing', invoice_number: 'HVI2621.25.26.27', doc_type: 'final', invoice_date: day(-29), total_amount: 22018.8, deposit_paid: 9805.3, balance_due: 12203.5, refs: ['HVI2621', 'HVI2625'], deposits: [], warnings: [{ level: 'warn', msg: 'White Bucket Truck shipped 323 pcs vs 310 on the pro-forma.' }], extraction_method: 'history', file_path: 'x',
+    { id: 'inv2', manufacturer: 'sup-01', invoice_number: 'HVI2621.25.26.27', doc_type: 'final', invoice_date: day(-29), total_amount: 22018.8, deposit_paid: 9805.3, balance_due: 12203.5, refs: ['HVI2621', 'HVI2625'], deposits: [], warnings: [{ level: 'warn', msg: 'White Bucket Truck shipped 323 pcs vs 310 on the pro-forma.' }], extraction_method: 'history', file_path: 'x',
       lines: [line(0, 'Olive Flannel', 'product', 315, 11.45, 3606.75, p('Flannel - Olive')), line(1, 'Red Flannel', 'product', 315, 11.45, 3606.75, p('Flannel - Red'))] },
   ];
 }
@@ -135,4 +135,9 @@ export async function mockKpis() {
   const rocks = seed.rocks.map(r => ({ id: r.key, seed_key: r.key, quarter: Q, owner_name: r.owner_name, position: r.position, title: r.title, tactics: r.tactics, status: 'not_started', created_at: now, updated_at: now }));
   const rockKpis = seed.rocks.flatMap(r => r.kpis.map(k => ({ rock_id: r.key, kpi_id: 'kpi-' + k })));
   return { kpis, values, rocks, rockKpis };
+}
+
+export function mockSuppliers(setSuppliers, canSee) {
+  const rows = ['A', 'B', 'C', 'D', 'E', 'F'].map((l, i) => ({ code: 'sup-0' + (i + 1), alias: 'Supplier ' + l, sort_order: i + 1 }));
+  setSuppliers(rows, rows.map((r, i) => ({ code: r.code, real_name: 'Demo real name ' + (i + 1) })), canSee);
 }
