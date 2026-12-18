@@ -5,9 +5,9 @@
 
 -- ─── 1. Who may see suppliers ──────────────────────────────────────────────
 ALTER TABLE app_users ADD COLUMN IF NOT EXISTS can_see_suppliers boolean NOT NULL DEFAULT false;
--- Starting list (Adriana and Tony use info@). Only applied while nobody has the permission yet.
+-- Starting list: Adriana (info@), Tony (support@) and the system owner. Only applied while nobody has the permission yet.
 UPDATE app_users SET can_see_suppliers = true
- WHERE email IN ('info@highvoltageindustries.com','alessandro.aquino@highvoltageindustries.com')
+ WHERE email IN ('info@highvoltageindustries.com','support@highvoltageindustries.com','alessandro.aquino@highvoltageindustries.com')
    AND NOT EXISTS (SELECT 1 FROM app_users WHERE can_see_suppliers);
 
 CREATE OR REPLACE FUNCTION can_see_suppliers() RETURNS boolean
