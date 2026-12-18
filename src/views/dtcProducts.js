@@ -1,3 +1,4 @@
+import { supplierLabel } from '../suppliers.js';
 import { DTC_PHASES, PRODUCT_TYPES, PRODUCT_CATEGORIES, PRIORITIES, MANUFACTURERS, blackoutWarnings, calcDropRisk, daysInPhase, weeksUntilDrop, getLeadWeeks, phaseDatesForProduct, CARRIERS, trackingUrl, daysToDelivery, bestEta, productionTime, planBackward, sizesFor } from '../dtc_constants.js';
 import { pickSizes } from './sizePicker.js';
 import { formatDate } from '../utils.js';
@@ -38,7 +39,7 @@ function productCard(p) {
   const risk  = calcDropRisk(p);
   const weeks = weeksUntilDrop(p);
   const mfr   = MANUFACTURERS.find(m => m.id === p.manufacturer);
-  const payBadge = (p.manufacturer === 'bing-bing' || p.manufacturer === 'screen-printer' || p.manufacturer === 'print-theory' || p.manufacturer === 'alibaba')
+  const payBadge = ['sup-01', 'sup-02', 'sup-03', 'sup-04'].includes(p.manufacturer)
     ? `<span style="font-size:9px;font-family:var(--mono);padding:1px 5px;border-radius:3px;background:${p.deposit_50_paid?'rgba(76,175,125,.2)':'rgba(224,85,85,.15)'};color:${p.deposit_50_paid?'var(--green)':'var(--red)'}">50%D</span>
        <span style="font-size:9px;font-family:var(--mono);padding:1px 5px;border-radius:3px;background:${p.final_50_paid?'rgba(76,175,125,.2)':'rgba(224,85,85,.15)'};color:${p.final_50_paid?'var(--green)':'var(--red)'}">50%F</span>`
     : '';
@@ -136,7 +137,7 @@ export function renderDtcProducts(products, { onRefreshTracking } = {}) {
   const clr = el.querySelector('#clearDtcFilters');
   if (clr) clr.addEventListener('click', () => { activeFilters = { type:'', category:'', manufacturer:'' }; renderDtcProducts(products); });
 
-  const dtcRow = p => ({ id: p.id, type: 'dtc', primary: p.name, secondary: [p.phase, p.manufacturer].filter(Boolean).join(' · '), value: p.drop_date ? formatDate(p.drop_date) : '' });
+  const dtcRow = p => ({ id: p.id, type: 'dtc', primary: p.name, secondary: [p.phase, supplierLabel(p.manufacturer)].filter(Boolean).join(' · '), value: p.drop_date ? formatDate(p.drop_date) : '' });
   const overdueList = products.filter(p => calcDropRisk(p) === 'overdue');
   const atRiskList  = products.filter(p => calcDropRisk(p) === 'at-risk');
   const orderedList = products.filter(p => ['sampling','production','shipping','warehouse'].includes(p.phase));

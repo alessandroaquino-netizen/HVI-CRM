@@ -44,6 +44,8 @@ import { initDropflow, renderMarketingOps, dropForProduct, openDropModal, openCr
 import { fetchDropflow, subscribeToDropflow, moveLaunchDate } from './controllers/dropflow.js';
 import { initInventory, renderDtcInventory } from './views/dtcInventory.js';
 import { initTeam, renderTeamScorecard } from './views/teamScorecard.js';
+import { setSuppliers } from './suppliers.js';
+import { loadSuppliers } from './controllers/suppliers.js';
 import { initAgenda, renderTeamAgenda } from './views/teamAgenda.js';
 import { renderDtcArchive } from './views/dtcArchive.js';
 import { applyTabIdentity, IS_TEST_ENV } from './appName.js';
@@ -153,7 +155,7 @@ async function applyMock() {
   leads = m.mockLeads(); projects = m.mockProjects(leads); dtcProducts = m.mockDtcProducts(); dtcFinancials = m.mockDtcFinancials(dtcProducts);
   dtcInvoices = m.mockInvoices(dtcProducts); necaLeads = m.mockNeca(leads); necaLoaded = true;
   projectStageDates = []; projectActivity = []; leadActivity = []; dtcMarketing = []; dtcVariants = []; dtcPhaseDates = []; dtcAliases = []; appUsers = [];
-  dtcInventory = m.mockInventory(dtcProducts); dropflow = await m.mockDropflow(dtcProducts); kpiData = await m.mockKpis(); appUsers = [{ email: 'demo@highvoltageindustries.com', full_name: 'Demo Admin', role: 'admin', status: 'active', pages: [] }, { email: 'aira.viray@highvoltageindustries.com', full_name: 'Aira Viray', role: 'member', status: 'active', pages: [] }];
+  dtcInventory = m.mockInventory(dtcProducts); dropflow = await m.mockDropflow(dtcProducts); kpiData = await m.mockKpis(); m.mockSuppliers(setSuppliers, !new URLSearchParams(location.search).has('restricted')); appUsers = [{ email: 'demo@highvoltageindustries.com', full_name: 'Demo Admin', role: 'admin', status: 'active', pages: [] }, { email: 'aira.viray@highvoltageindustries.com', full_name: 'Aira Viray', role: 'member', status: 'active', pages: [] }];
   render();
 }
 
@@ -720,9 +722,9 @@ function openSkuImport() {
       for (const it of items) {
         let id = it.productId;
         if (!id) {
-          id = await saveDtcProduct({ name: it.productName, product_type: it.type, category: 'restock', phase: 'warehouse', manufacturer: 'print-theory',
+          id = await saveDtcProduct({ name: it.productName, product_type: it.type, category: 'restock', phase: 'warehouse', manufacturer: 'sup-03',
             units_ordered: it.variants.reduce((a, v) => a + (v.units_ordered || 0), 0) }, null);
-          await saveDtcFinancial({ dtc_product_id: id, product_name: it.productName, manufacturer: 'print-theory' }, null);
+          await saveDtcFinancial({ dtc_product_id: id, product_name: it.productName, manufacturer: 'sup-03' }, null);
           created++;
         }
         const r = await upsertVariantsBySku(id, it.variants);
@@ -844,8 +846,9 @@ function applyNavAccess() {
 }
 
 // ---------- auth ----------
-function showApp(user, access) {
+async function showApp(user, access) {
   setMyAccess(access);
+  if (!MOCK) await loadSuppliers();
   myEmail = (user.email || '').toLowerCase();
   setMyEmailAddr(myEmail);
   document.getElementById('loginShell').classList.add('hidden');

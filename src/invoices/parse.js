@@ -5,6 +5,7 @@
 // resolved with the arithmetic check  quantity × unit price = amount.  Fee rows with a single number,
 // section headings, totals, deposit/balance blocks and a packing-list sheet are recognised by keyword.
 // Everything the parser is unsure about is returned as a warning for the review screen.
+import { guessSupplier } from '../suppliers.js';
 
 const HVI_REF = /HVI\d{2}\d{2}(?:[.,\-/]\d{1,4})*/gi;
 
@@ -121,10 +122,8 @@ export function parseInvoiceSheets(sheets, { fileName = '' } = {}) {
   }
   const brand = grid.slice(0, 8).flat().map(str).find(s => /^[A-Z]{4,12}$/.test(s) && !/^(INVOICE|VENDOR|PCS|CTNS|VESSEL|FOB|CHINA)$/.test(s)) || '';
   const vendorText = [vendor, brand].filter(Boolean).join(' / ');
-  let manufacturerGuess = '';
-  if (/bing\s*bing|thor/i.test(vendorText + ' ' + fileName)) manufacturerGuess = 'bing-bing';
-  else if (/print\s*theory/i.test(vendorText + ' ' + fileName)) manufacturerGuess = 'print-theory';
-  else if (/sticker\s*mule/i.test(vendorText)) manufacturerGuess = 'sticker-mule';
+  // supplier recognition uses patterns from the database, so no supplier name is written in the code
+  const manufacturerGuess = guessSupplier(vendorText + ' ' + fileName);
 
   const refsInSheet = expandRefs(grid.flat().map(str).join(' '));
   const refsInFile = expandRefs(fileName);

@@ -38,7 +38,7 @@ export function renderSkuImport(ctx) {
       <div class="modal-header"><h3>Import SKU sheet</h3><button class="btn btn-sm btn-ghost" id="skClose">✕</button></div>
       <div class="modal-body">
         <div style="font-size:12px;color:var(--text3);margin-bottom:12px">
-          Reads a supplier SKU / order sheet (for example Print Theory) and fills each product's Sizes &amp; SKUs with the quantities ordered since the date below.
+          Reads a supplier SKU / order sheet (for example a hat or tee order sheet) and fills each product's Sizes &amp; SKUs with the quantities ordered since the date below.
           Existing sizes are updated by SKU code and nothing is deleted.</div>
         <div class="form-grid">
           <div class="form-row"><label>Sheet (.xlsx / .xls / .csv)</label><input type="file" id="skFile" accept=".xls,.xlsx,.xlsm,.csv"></div>

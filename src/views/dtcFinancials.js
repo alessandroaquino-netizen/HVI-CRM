@@ -1,3 +1,4 @@
+import { supplierLabel } from '../suppliers.js';
 import { MANUFACTURERS } from '../dtc_constants.js';
 import { formatDate } from '../utils.js';
 import { renderListDetail } from './modal.js';
@@ -100,7 +101,7 @@ export function renderDtcFinancials(financials, products, costs = new Map()) {
 
     ${financials.length === 0 ? `<div style="text-align:center;color:var(--text3);padding:3rem;font-size:13px">No transactions yet.</div>` : ''}`;
 
-  const finRow = f => ({ id: f.dtc_product_id || null, type: 'dtc', primary: f.product_name || '—', secondary: [f.manufacturer, f.invoice_number].filter(Boolean).join(' · '), value: '' });
+  const finRow = f => ({ id: f.dtc_product_id || null, type: 'dtc', primary: f.product_name || '—', secondary: [supplierLabel(f.manufacturer), f.invoice_number].filter(Boolean).join(' · '), value: '' });
   const drilldowns = {
     total:          () => renderListDetail('All Transactions', `$${grandTotal.toLocaleString()} total invoiced`, financials.map(finRow)),
     depositPending: () => renderListDetail('Deposits Pending', `$${depositPending.toLocaleString()} outstanding`, financials.filter(f => f.deposit_amount && !f.deposit_paid_date).map(finRow)),

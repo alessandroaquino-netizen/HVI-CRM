@@ -28,100 +28,86 @@ export const PRIORITIES = [
 // phases breakdown in weeks (used for risk calc)
 export const PRODUCT_TYPES = [
   {
-    id: 'button-up', label: 'Button-Up', manufacturer: 'bing-bing',
+    id: 'button-up', label: 'Button-Up',
     totalWeeks: { restock: 5, 'new-design': 8, 'new-line': 18 },
     phases: { design_first: 1, design_final: 4, sampling: 3, production: 6, shipping: 3 },
   },
   {
-    id: 'polo', label: 'Polo', manufacturer: 'bing-bing',
+    id: 'polo', label: 'Polo',
     totalWeeks: { restock: 5, 'new-design': 8, 'new-line': 18 },
     phases: { design_first: 1, design_final: 4, sampling: 3, production: 6, shipping: 3 },
   },
   {
-    id: 'flannel', label: 'Flannel', manufacturer: 'bing-bing',
+    id: 'flannel', label: 'Flannel',
     totalWeeks: { restock: 5, 'new-design': 8, 'new-line': 21 },
     phases: { design_first: 1, design_final: 4, sampling: 3, production: 10, shipping: 3 },
   },
   {
-    id: 'jersey', label: 'Jersey', manufacturer: 'bing-bing',
+    id: 'jersey', label: 'Jersey',
     totalWeeks: { restock: 5, 'new-design': 8, 'new-line': 18 },
     phases: { design_first: 1, design_final: 4, sampling: 3, production: 6, shipping: 3 },
   },
   {
-    id: 'long-sleeve-button-up', label: 'Long Sleeve Button-Up', manufacturer: 'bing-bing',
+    id: 'long-sleeve-button-up', label: 'Long Sleeve Button-Up',
     totalWeeks: { restock: 5, 'new-design': 8, 'new-line': 18 },
     phases: { design_first: 1, design_final: 4, sampling: 3, production: 6, shipping: 3 },
   },
   {
-    id: 'hoodie', label: 'Hoodie', manufacturer: 'bing-bing',
+    id: 'hoodie', label: 'Hoodie',
     totalWeeks: { restock: 5, 'new-design': 8, 'new-line': null },
     phases: null,
   },
   {
-    id: 'board-short', label: 'Board Short', manufacturer: 'bing-bing',
+    id: 'board-short', label: 'Board Short',
     totalWeeks: { restock: 5, 'new-design': 8, 'new-line': null },
     phases: null,
   },
   {
-    id: 'tee', label: 'T-Shirt', manufacturer: 'screen-printer',
+    id: 'tee', label: 'T-Shirt',
     totalWeeks: { restock: 3, 'new-design': 5, 'new-line': 5 },
     phases: { design_first: 1, design_final: 2, sampling: 1, production: 3, shipping: 1 },
   },
   {
-    id: 'hat-embroidered', label: 'Hat (Embroidered)', manufacturer: 'print-theory',
+    id: 'hat-embroidered', label: 'Hat (Embroidered)',
     totalWeeks: { restock: 3, 'new-design': 5, 'new-line': 5 },
     phases: null,
   },
   {
-    id: 'hat-stormcode', label: 'Hat (Stormcode)', manufacturer: 'alibaba',
+    id: 'hat-stormcode', label: 'Hat (Stormcode)',
     totalWeeks: { restock: 6, 'new-design': 8, 'new-line': 8 },
     phases: null,
   },
   {
-    id: 'hat-other', label: 'Hat (Other Alibaba)', manufacturer: 'alibaba',
+    id: 'hat-other', label: 'Hat (Other)',
     totalWeeks: { restock: 5, 'new-design': 5, 'new-line': 5 },
     phases: null,
   },
   {
-    id: 'keychain', label: 'Keychain / Accessory', manufacturer: 'alibaba',
+    id: 'keychain', label: 'Keychain / Accessory',
     totalWeeks: { restock: 5, 'new-design': 5, 'new-line': 5 },
     phases: null,
   },
   {
-    id: 'challenge-coin', label: 'Challenge Coin', manufacturer: 'all-about-cc',
+    id: 'challenge-coin', label: 'Challenge Coin',
     totalWeeks: { restock: 5, 'new-design': 6, 'new-line': 6 },
     phases: null,
   },
   {
-    id: 'sticker', label: 'Sticker', manufacturer: 'sticker-mule',
+    id: 'sticker', label: 'Sticker',
     totalWeeks: { restock: 2, 'new-design': 2, 'new-line': 2 },
     phases: null,
   },
   {
-    id: 'other', label: 'Other', manufacturer: 'other',
+    id: 'other', label: 'Other',
     totalWeeks: { restock: null, 'new-design': null, 'new-line': null },
     phases: null,
   },
 ];
 
 // ─── Manufacturers (own-produced only — dropship removed from lifecycle) ──
-export const MANUFACTURERS = [
-  { id: 'bing-bing',      label: 'Bing Bing (China)',           payment: '50/50' },
-  { id: 'screen-printer', label: 'US Screen Printer',           payment: '50/50' },
-  { id: 'print-theory',   label: 'Print Theory / Avi (Hats)',   payment: '50/50' },
-  { id: 'alibaba',        label: 'Alibaba',                     payment: '50/50' },
-  { id: 'all-about-cc',   label: 'All About Challenge Coins',   payment: 'standard' },
-  { id: 'sticker-mule',   label: 'Sticker Mule',                payment: 'standard' },
-  { id: 'other',          label: 'Other',                       payment: 'standard' },
-];
+// Filled at sign-in from the database (src/suppliers.js): real names only for permitted people, code names for everyone else.
+export const MANUFACTURERS = [];
 
-// Drop-ship suppliers — appear in calendar/marketing only, not in product lifecycle
-export const DROPSHIP_SUPPLIERS = [
-  { id: 'selby',      label: 'Selby Knives' },
-  { id: 'benchmark',  label: 'Benchmark FR' },
-  { id: 'camel-city', label: 'Camel City Mill' },
-  { id: 'co-eyewear', label: 'Co Eyewear' },
-];
 
 // ─── Seasonal windows (DTC-first framing) ────────────────────────────────
 export const SEASONAL_WINDOWS = [
@@ -224,14 +210,14 @@ export function weeksUntilDrop(product) {
 }
 
 // ─── Manufacturer blackout periods (Oct 21 team sync) ─────────────────────
-// Bing Bing closes for the whole of February (Lunar New Year). Q1 and February-conference orders must be
+// The main supplier closes for the whole of February. Q1 and February-conference orders must be
 // finalized by Nov 1; anything still open ships after April 15. Edit this list when dates change.
 export const MANUFACTURER_BLACKOUTS = [
-  { id: 'bb-cutoff-2026', manufacturer: 'bing-bing', kind: 'cutoff',  label: 'Order cutoff for Q1 / February conference', start: '2026-11-01', end: '2026-11-01',
+  { id: 'bb-cutoff-2026', manufacturer: 'sup-01', kind: 'cutoff',  label: 'Order cutoff for Q1 / February conference', start: '2026-11-01', end: '2026-11-01',
     note: 'Orders needed for Q1 and the February conference must be finalized by Nov 1.' },
-  { id: 'bb-closure-2027', manufacturer: 'bing-bing', kind: 'closure', label: 'Lunar New Year closure', start: '2027-02-01', end: '2027-02-28',
-    note: 'Bing Bing (China) is closed for all of February: no production.' },
-  { id: 'bb-delay-2027', manufacturer: 'bing-bing', kind: 'delay',   label: 'Shipments delayed until Apr 15', start: '2027-03-01', end: '2027-04-14',
+  { id: 'bb-closure-2027', manufacturer: 'sup-01', kind: 'closure', label: 'February factory closure', start: '2027-02-01', end: '2027-02-28',
+    note: 'This supplier is closed for all of February: no production.' },
+  { id: 'bb-delay-2027', manufacturer: 'sup-01', kind: 'delay',   label: 'Shipments delayed until Apr 15', start: '2027-03-01', end: '2027-04-14',
     note: 'Orders still open at the closure ship from April 15.' },
 ];
 
