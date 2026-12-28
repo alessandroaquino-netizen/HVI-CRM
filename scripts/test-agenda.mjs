@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as XLSX from 'xlsx';
-import { parseNotes, docxXmlToText, matchOwner, weekStart, dropsInWeek, carryOver, DEFAULT_EMAILS } from '../src/agenda/notes.js';
+import { parseNotes, docxXmlToText, matchOwner, weekStart, dropsInWeek, carryOver, DEFAULT_EMAILS, MEETING_TYPES, typeOf } from '../src/agenda/notes.js';
 
 const md = `## **Weekly**
 ### **Summary**
@@ -38,4 +38,8 @@ assert.equal(weekStart('2026-12-18'), '2026-12-14');
 assert.equal(dropsInWeek([{ drop_date: '2026-12-18' }, { drop_date: '2026-12-25' }], '2026-12-15').length, 1);
 assert.equal(carryOver({ sections: { drop_next: 'Hoodie' } }).drop_this, 'Hoodie');
 assert.equal(carryOver(null).email.mon, DEFAULT_EMAILS.mon);
+// two separate meetings: older rows without a type are DTC, and the B2B meeting never inherits drops or the email plan
+assert.deepEqual(MEETING_TYPES.map(t => t.id), ['dtc', 'b2b']);
+assert.equal(typeOf({}), 'dtc'); assert.equal(typeOf(null), 'dtc'); assert.equal(typeOf({ meeting_type: 'b2b' }), 'b2b');
+assert.deepEqual(carryOver({ sections: { drop_next: 'Hoodie', takeaways: 'Call IBEW' } }, 'b2b'), { last_takeaways: 'Call IBEW' });
 console.log('meeting agenda: all checks passed');

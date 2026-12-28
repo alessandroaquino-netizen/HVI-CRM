@@ -146,7 +146,7 @@ function render() {
   if (currentView === 'teamAgenda')        renderTeamAgenda();
   if (currentView === 'dtcCalendar')       renderDtcCalendar(dtcProducts, dtcPhaseDates, { onMoveDrop: handleMoveDrop, onPreview: previewDropMove, onAddToPipeline: handleAddToPipeline, events: calendarEvents, onSaveEvent: async (e, id) => { await saveCalendarEvent(e, id); await refresh(); }, onDeleteEvent: async id => { await deleteCalendarEvent(id); await refresh(); } });
   if (currentView === 'dtcFinancials')     renderDtcFinancials(liveFinancials(), liveProducts(), productCosts(dtcInvoices), { archived: dtcFinancials.length - liveFinancials().length, rerender: render, onSaveTerms: handleSaveTerms });
-  if (currentView === 'dtcDashboard')      renderDtcDashboard(liveProducts(), liveFinancials());
+  if (currentView === 'dtcDashboard')      renderDtcDashboard(liveProducts(), liveFinancials(), { showFinancials: canView('dtcDashboardFinancials') });
   if (currentView === 'dtcMarketing')      renderMarketingOps();
   if (currentView === 'dtcInventory')      renderDtcInventory();
   if (currentView === 'teamScorecard')     renderTeamScorecard();
@@ -947,7 +947,12 @@ async function bootstrap() {
   initResponsive();
   document.getElementById('themeBtn').addEventListener('click', toggleTheme);
   window.addEventListener('themechange', () => render());
-  if (MOCK) { showApp({ email: 'demo@highvoltageindustries.com' }, { email: 'demo@highvoltageindustries.com', full_name: 'Demo Admin', role: 'admin', status: 'active', pages: [] }); return; }
+  if (MOCK) {
+    // ?mock=1&pages=dtcDashboard,dtcProducts shows the demo as a team member with only those pages
+    const pages = new URLSearchParams(location.search).get('pages');
+    showApp({ email: 'demo@highvoltageindustries.com' }, { email: 'demo@highvoltageindustries.com', full_name: pages == null ? 'Demo Admin' : 'Demo Member', role: pages == null ? 'admin' : 'member', status: 'active', pages: (pages || '').split(',').filter(Boolean) });
+    return;
+  }
   const inviteToken = captureInviteTokenFromUrl() || getPendingInviteToken();
   if (inviteToken) document.getElementById('loginInviteNote').classList.remove('hidden');
   onAuthChange(showApp, showLogin);

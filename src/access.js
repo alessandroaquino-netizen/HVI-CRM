@@ -18,18 +18,21 @@ export const ACCESS_CATALOG = [
     { id: 'dtcFinancials',     label: 'DTC Financials' },
     { id: 'dtcInvoices',       label: 'DTC Invoices' },
     { id: 'dtcDashboard',      label: 'DTC Dashboard' },
+    // `parent` marks a section inside a page, not a page of its own: it only matters to people who can open the parent.
+    { id: 'dtcDashboardFinancials', label: 'DTC Dashboard: financial summary and payments', parent: 'dtcDashboard' },
     { id: 'dtcInventory',      label: 'Inventory' },
     { id: 'dtcMarketing',      label: 'Marketing Ops' },
   ]},
   { module: 'Team', pages: [
     { id: 'teamScorecard',     label: 'Scorecard & Rocks' },
+    { id: 'teamAgenda',        label: 'Team Meeting' },
   ]},
   { module: 'Resources', pages: [
     { id: 'disc',              label: 'DISC Guide' },
   ]},
 ];
 
-export const ALL_PAGE_IDS = ACCESS_CATALOG.flatMap(m => m.pages.map(p => p.id));
+export const ALL_PAGE_IDS = ACCESS_CATALOG.flatMap(m => m.pages.filter(p => !p.parent).map(p => p.id));
 
 let myAccess = null;
 let myEmailAddr = '';
@@ -48,7 +51,7 @@ export function canView(viewId) {
   if (viewId === 'dtcInvoices' && !canSeeSuppliers()) return false;
   if (viewId === 'summary') return true;     // everyone sees the summary, limited to the areas they can open
   if (viewId === 'dtcArchive') return canView('dtcProducts');   // the archive goes with the product board
-  if (viewId === 'teamAgenda') return canView('teamScorecard'); // the meeting goes with the scorecard
+  if (viewId === 'dtcDashboardFinancials' && !canView('dtcDashboard')) return false;
   return isAdmin() || (myAccess.pages || []).includes(viewId);
 }
 
