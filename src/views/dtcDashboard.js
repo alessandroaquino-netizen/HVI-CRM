@@ -14,7 +14,9 @@ function weekRange() {
   return [mon.toISOString().slice(0,10), sun.toISOString().slice(0,10)];
 }
 
-export function renderDtcDashboard(products, financials) {
+// showFinancials: the financial summary, the payments by horizon and the money chart are a separate permission (User Management).
+export function renderDtcDashboard(products, allFinancials, { showFinancials = false } = {}) {
+  const financials = showFinancials ? allFinancials : [];
   const el = document.getElementById('dtcDashboardView');
   if (!el) return;
 
@@ -110,7 +112,7 @@ export function renderDtcDashboard(products, financials) {
   </div>
 
   <!-- CHARTS -->
-  <div class="grid-3" style="margin-bottom:2rem">
+  <div class="${showFinancials ? 'grid-3' : 'grid-2'}" style="margin-bottom:2rem">
     ${panel('Products by phase', donut(DTC_PHASES.map(ph => ({ label: ph.label, value: byPhase[ph.id] || 0, color: fill(ph.color) })), { center: products.length, centerLabel: 'products' }))}
     ${panel('Drops by month', columns((() => {
       const out = [];
@@ -121,8 +123,8 @@ export function renderDtcDashboard(products, financials) {
       }
       return out;
     })()), { sub: 'next 6 months' })}
-    ${panel('Money out', stack([{ label: `Paid in ${new Date().getFullYear()}`, value: totalPaidYear, display: '$' + Math.round(totalPaidYear).toLocaleString(), color: 'var(--viz-3)' },
-      { label: 'Still to pay', value: totalPending, display: '$' + Math.round(totalPending).toLocaleString(), color: 'var(--viz-1)' }]), { sub: 'all manufacturers' })}
+    ${showFinancials ? panel('Money out', stack([{ label: `Paid in ${new Date().getFullYear()}`, value: totalPaidYear, display: '$' + Math.round(totalPaidYear).toLocaleString(), color: 'var(--viz-3)' },
+      { label: 'Still to pay', value: totalPending, display: '$' + Math.round(totalPending).toLocaleString(), color: 'var(--viz-1)' }]), { sub: 'all manufacturers' }) : ''}
   </div>
 
   <!-- RISK & DROPS -->
@@ -190,7 +192,7 @@ export function renderDtcDashboard(products, financials) {
   </div>
 
   <!-- UPCOMING DROPS + FINANCIALS -->
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:2rem">
+  <div style="display:grid;grid-template-columns:${showFinancials ? '1fr 1fr' : '1fr'};gap:16px;margin-bottom:2rem">
 
     <div>
       <div class="section-divider" style="margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center">
@@ -216,7 +218,7 @@ export function renderDtcDashboard(products, financials) {
       </div>
     </div>
 
-    <div>
+    ${showFinancials ? `    <div>
       <div class="section-divider" style="margin-bottom:1rem">
         <span style="font-size:10px;font-family:var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:.08em">Financial Summary</span>
       </div>
@@ -249,10 +251,10 @@ export function renderDtcDashboard(products, financials) {
           <div class="kpi-sub">across deposits, finals, photographer & extras</div>
         </div>
       </div>
-    </div>
+    </div>` : ''}
   </div>
 
-  <!-- PAYMENTS BY HORIZON -->
+  ${showFinancials ? `  <!-- PAYMENTS BY HORIZON -->
   <div class="section-divider" style="margin-bottom:1rem">
     <span style="font-size:10px;font-family:var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:.08em">Payments by Horizon</span>
   </div>
@@ -269,7 +271,7 @@ export function renderDtcDashboard(products, financials) {
         <div class="kpi-val" style="font-size:20px">$${horizonSum(list).toLocaleString()}</div>
         <div class="kpi-sub">${list.length} transaction${list.length === 1 ? '' : 's'}</div>
       </div>`).join('')}
-  </div>
+  </div>` : ''}
 
   <!-- BY MANUFACTURER -->
   <div class="section-divider" style="margin-bottom:1rem">

@@ -5,7 +5,7 @@
 import { supabase } from '../supabase.js';
 import { readThreadFile } from '../controllers/emailDates.js';
 import { formatDate } from '../utils.js';
-import { parseNotes, docxXmlToText, matchOwner, plusDays, dropsInWeek, carryOver, EMAIL_DAYS, DEFAULT_EMAILS } from '../agenda/notes.js';
+import { parseNotes, docxXmlToText, matchOwner, plusDays, dropsInWeek, carryOver, EMAIL_DAYS, DEFAULT_EMAILS, MEETING_TYPES, typeOf } from '../agenda/notes.js';
 import { evaluateKpi, quarterWeeks, currentQuarter, fmtValue, STATUS_LABEL } from '../kpi/status.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -14,7 +14,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 let ctx = null;            // { users(), email(), openScorecard(), mock }
 let data = null;           // { meetings, todos, issues }
 let loading = null;
-const st = { meetingId: null, showDoneTodos: false, showSolved: false, err: '' };
+const st = { type: 'dtc', meetingId: null, showDoneTodos: false, showSolved: false, err: '' };
 
 export function initAgenda(c) { ctx = c; }
 
@@ -58,7 +58,9 @@ export function renderTeamAgenda() {
     if (!loading) loading = load().then(() => renderTeamAgenda()).catch(e => { el.innerHTML = `<div class="notes-display" style="border-left:3px solid var(--red)">Could not load the meeting agenda: ${esc(e.message || e)}</div>`; }).finally(() => { loading = null; });
     return;
   }
-  const { meetings, todos, issues } = data;
+  const mine = rows => rows.filter(r => typeOf(r) === st.type);
+  const meetings = mine(data.meetings), todos = mine(data.todos), issues = mine(data.issues);
+  const type = MEETING_TYPES.find(t => t.id === st.type);
   if (!st.meetingId || !meetings.some(m => m.id === st.meetingId)) st.meetingId = meetings[0]?.id || null;
   const m = meetings.find(x => x.id === st.meetingId);
 
@@ -95,10 +97,11 @@ export function renderTeamAgenda() {
     ${st.err ? `<div class="notes-display" style="border-left:3px solid var(--red);margin-bottom:10px">${esc(st.err)}</div>` : ''}
     <div class="ag-layout">
       <aside class="ag-side">
+        <div class="ag-topics" role="group" aria-label="Which meeting" style="margin:0">${MEETING_TYPES.map(t => `<button data-ag-type="${t.id}" aria-pressed="${t.id === st.type}" ${t.id === st.type ? 'style="border-color:var(--brand);color:var(--text)"' : ''}>${t.label} meeting</button>`).join('')}</div>
         <button class="btn btn-accent" id="agNew" style="width:100%">+ New meeting</button>
         <div class="ag-list">${meetingList}</div>
       </aside>
-      <section class="ag-main">${!m ? `<div class="mo-note">Start the first meeting with <b>+ New meeting</b>. Every meeting follows the same agenda; open to-dos and issues carry over on their own.</div>` : `
+      <section class="ag-main">${!m ? `<div class="mo-note">Start the first ${type.label} meeting with <b>+ New meeting</b>. Every meeting follows the same agenda; open to-dos and issues carry over on their own.</div>` : `
         <div class="ag-head">
           <input type="date" id="agDate" value="${m.meeting_date}" aria-label="Meeting date">
           <input id="agTitle" value="${esc(m.title)}" aria-label="Meeting title">
@@ -116,7 +119,11 @@ export function renderTeamAgenda() {
         <div class="ag-sec">${head('rocks', '3 · Rock review')}${rockReview()}<button class="btn btn-sm" data-ag-open="rocks">Open the Rocks ↗</button>${box('rocks', '', { rows: 2, ph: 'Notes from the Rock review' })}</div>
 
         <div class="ag-sec">${head('alignment', '4 · Operational alignment')}
-          <div class="ag-grid">
+          ${st.type === 'b2b' ? `<div class="ag-grid">
+            <div><h4>Sales pipeline</h4>${line('b2b_followups', 'Follow-ups due')}${line('b2b_proposals', 'Proposals out', 'Waiting for an answer')}${line('b2b_closing', 'Close to signing')}</div>
+            <div><h4>Projects</h4>${line('b2b_design', 'In design')}${line('b2b_sample', 'In sampling')}${line('b2b_production', 'In production')}${line('b2b_flags', 'Flags', 'Late, blocked or unpaid')}</div>
+            <div><h4>Outreach</h4>${line('b2b_outreach', 'Companies to contact')}${line('b2b_conferences', 'Conferences coming up')}</div>
+          </div>` : `<div class="ag-grid">
             <div><h4>Product launch</h4>
               ${line('drop_this', "This week's drop", thisDrops || 'Product or giveaway')}${thisDrops ? `<div class="mo-meta">Calendar: ${esc(thisDrops)}</div>` : ''}
               ${line('drop_flags', 'Supplier / production flags', 'Anything late or at risk')}
@@ -125,7 +132,7 @@ export function renderTeamAgenda() {
             <div><h4>Email schedule (Aira)</h4>${EMAIL_DAYS.map(([k, l]) => `<div class="ag-line"><span>${l}</span><input data-ag-email="${k}" value="${esc(email[k] || '')}"></div>`).join('')}</div>
             <div><h4>Blogs (Kuerstine)</h4>${line('blog_story', 'Customer story')}${line('blog_misc', 'Misc blog')}</div>
             <div><h4>Creatives (Ryanne)</h4>${line('cr_launch', 'Product launch')}${line('cr_story', 'Customer story / blog')}${line('cr_ugc', 'UGC')}</div>
-          </div>
+          </div>`}
           ${m.alignment ? `<label class="ag-label">Alignment notes</label><textarea class="ag-text" data-ag-field="alignment" rows="3">${esc(m.alignment)}</textarea>` : ''}</div>
 
         <div class="ag-sec">${head('headlines', '5 · Customer / team headlines')}<div class="mo-meta">Brief updates for the team's awareness, one per line.</div>
@@ -157,9 +164,10 @@ export function renderTeamAgenda() {
 function wire(el, m) {
   const me = ctx.email?.() || null;
   el.querySelector('#agNew')?.addEventListener('click', () => guard(async () => {
-    const row = await q('team_meetings', 'insert', { meeting_date: today(), title: 'Weekly team meeting', created_by: me, sections: carryOver(data.meetings[0]) });
+    const row = await q('team_meetings', 'insert', { meeting_type: st.type, meeting_date: today(), title: MEETING_TYPES.find(t => t.id === st.type).title, created_by: me, sections: carryOver(data.meetings.find(x => typeOf(x) === st.type), st.type) });
     st.meetingId = row.id;
   }));
+  el.querySelectorAll('[data-ag-type]').forEach(b => b.addEventListener('click', () => { st.type = b.dataset.agType; st.meetingId = null; renderTeamAgenda(); }));
   el.querySelectorAll('[data-ag-pick]').forEach(b => b.addEventListener('click', () => { st.meetingId = b.dataset.agPick; renderTeamAgenda(); }));
   if (!m) return;
 
@@ -187,7 +195,7 @@ function wire(el, m) {
 
   el.querySelector('#tdAdd').addEventListener('click', () => {
     const text = el.querySelector('#tdText').value.trim(); if (!text) return;
-    guard(() => q('team_todos', 'insert', { meeting_id: m.id, text, due_date: el.querySelector('#tdDue').value || null, created_by: me, ...ownerFrom(el.querySelector('#tdOwner').value) }));
+    guard(() => q('team_todos', 'insert', { meeting_type: typeOf(m), meeting_id: m.id, text, due_date: el.querySelector('#tdDue').value || null, created_by: me, ...ownerFrom(el.querySelector('#tdOwner').value) }));
   });
   el.querySelector('#tdText').addEventListener('keydown', e => { if (e.key === 'Enter') el.querySelector('#tdAdd').click(); });
   el.querySelectorAll('[data-todo-done]').forEach(c => c.addEventListener('change', () => guard(() => q('team_todos', 'update', { done_at: c.checked ? new Date().toISOString() : null }, c.dataset.todoDone))));
@@ -195,7 +203,7 @@ function wire(el, m) {
 
   el.querySelector('#isAdd').addEventListener('click', () => {
     const title = el.querySelector('#isTitle').value.trim(); if (!title) return;
-    guard(() => q('team_issues', 'insert', { meeting_id: m.id, title, status: 'open', priority: 1, details: el.querySelector('#isDetails').value.trim() || null, created_by: me, ...ownerFrom(el.querySelector('#isOwner').value) }));
+    guard(() => q('team_issues', 'insert', { meeting_type: typeOf(m), meeting_id: m.id, title, status: 'open', priority: 1, details: el.querySelector('#isDetails').value.trim() || null, created_by: me, ...ownerFrom(el.querySelector('#isOwner').value) }));
   });
   el.querySelector('#isTitle').addEventListener('keydown', e => { if (e.key === 'Enter') el.querySelector('#isAdd').click(); });
   el.querySelectorAll('[data-issue-prio]').forEach(s => s.addEventListener('change', () => guard(() => q('team_issues', 'update', { priority: Number(s.value) }, s.dataset.issuePrio))));
@@ -270,13 +278,13 @@ function openImport(m) {
   box.querySelector('#ntSave').addEventListener('click', () => {
     const due = box.querySelector('#ntDue').value || null; const takeaways = box.querySelector('#ntTake').value.trim(); const next = box.querySelector('#ntNext').checked;
     const rows = [...box.querySelectorAll('[data-nt]:checked')].map(c => { const a = found.actions[+c.dataset.nt]; const email = box.querySelector(`[data-nt-owner="${c.dataset.nt}"]`).value; const o = ownerFrom(email);
-      return { meeting_id: m.id, text: a.title + (a.detail ? ': ' + a.detail : ''), due_date: due, created_by: ctx.email?.() || null, owner_email: o.owner_email, owner_name: o.owner_name || a.owner || null }; });
+      return { meeting_type: typeOf(m), meeting_id: m.id, text: a.title + (a.detail ? ': ' + a.detail : ''), due_date: due, created_by: ctx.email?.() || null, owner_email: o.owner_email, owner_name: o.owner_name || a.owner || null }; });
     close();
     guard(async () => {
       for (const row of rows) await q('team_todos', 'insert', row);
       const sections = { ...(m.sections || {}), takeaways };
       await q('team_meetings', 'update', { sections, updated_at: new Date().toISOString() }, m.id);
-      if (next) { const n = await q('team_meetings', 'insert', { meeting_date: plusDays(m.meeting_date, 7), title: 'Weekly team meeting', created_by: ctx.email?.() || null, sections: carryOver({ sections }) }); st.meetingId = n.id; }
+      if (next) { const n = await q('team_meetings', 'insert', { meeting_type: typeOf(m), meeting_date: plusDays(m.meeting_date, 7), title: m.title, created_by: ctx.email?.() || null, sections: carryOver({ sections }, typeOf(m)) }); st.meetingId = n.id; }
     });
   });
 }

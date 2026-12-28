@@ -24,6 +24,7 @@ export function rowToNecaLead(r) {
     instagram: r.instagram || '',
     employee_estimate: r.employee_estimate || '',
     contacts: Array.isArray(r.contacts) ? r.contacts : [],
+    events: Array.isArray(r.events) ? r.events : [],
     outreach_status: r.outreach_status || 'not_contacted',
     last_contacted_at: r.last_contacted_at || '',
     notes: r.notes || '',

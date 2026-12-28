@@ -14,7 +14,7 @@ const STATUS_STYLE = {
 
 function accessSummary(u) {
   if (u.role === 'admin') return 'All pages + Settings';
-  const n = (u.pages || []).length;
+  const n = (u.pages || []).filter(id => ALL_PAGE_IDS.includes(id)).length;
   if (!n) return 'No pages';
   const modules = ACCESS_CATALOG.filter(m => m.pages.some(p => u.pages.includes(p.id))).map(m => m.module.split(' (')[0]);
   return `${n} of ${ALL_PAGE_IDS.length} pages · ${modules.join(', ')}`;
@@ -95,7 +95,7 @@ export function renderUserForm(user, { onSave }) {
             </label>
             <div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin:6px 0 0 22px">
               ${m.pages.map(p => `<label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer">
-                <input type="checkbox" data-page="${p.id}" data-module="${i}" ${granted.has(p.id) ? 'checked' : ''}> ${esc(p.label)}</label>`).join('')}
+                <input type="checkbox" data-page="${p.id}" data-module="${i}" ${p.parent ? `data-parent="${p.parent}"` : ''} ${granted.has(p.id) ? 'checked' : ''}> ${esc(p.label)}</label>`).join('')}
             </div>
           </div>`).join('')}
       </div>
@@ -125,7 +125,12 @@ export function renderUserForm(user, { onSave }) {
     box.querySelectorAll(`[data-page][data-module="${t.dataset.moduleToggle}"]`).forEach(p => { p.checked = t.checked; });
     syncModuleBoxes();
   }));
-  box.querySelectorAll('[data-page]').forEach(p => p.addEventListener('change', syncModuleBoxes));
+  box.querySelectorAll('[data-page]').forEach(p => p.addEventListener('change', () => {
+    // A section inside a page needs that page: ticking it adds the page, removing the page removes it.
+    if (p.checked && p.dataset.parent) box.querySelector(`[data-page="${p.dataset.parent}"]`).checked = true;
+    if (!p.checked) box.querySelectorAll(`[data-parent="${p.dataset.page}"]`).forEach(c => { c.checked = false; });
+    syncModuleBoxes();
+  }));
   syncRole(); syncModuleBoxes();
 
   const close = () => overlay.classList.add('hidden');

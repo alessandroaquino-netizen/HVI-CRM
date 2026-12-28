@@ -53,8 +53,13 @@ export const dropsInWeek = (products, date) => { const a = weekStart(date), b = 
 export const EMAIL_DAYS = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']];
 export const DEFAULT_EMAILS = { mon: 'Product Drop Teaser', tue: 'FTF Email', wed: 'VIP Early Access', thu: 'Dropping Tomorrow', fri: 'Just Dropped', sat: '', sun: '' };
 
+/** The two team meetings. Each has its own meetings, to-dos and issues; rows without a type are DTC (the first agenda). */
+export const MEETING_TYPES = [{ id: 'dtc', label: 'DTC', title: 'DTC team meeting' }, { id: 'b2b', label: 'B2B', title: 'B2B team meeting' }];
+export const typeOf = row => row?.meeting_type || 'dtc';
+
 /** What a new meeting starts with: last week's "next drop" becomes this week's, the email rhythm repeats. */
-export function carryOver(prev) {
+export function carryOver(prev, type = 'dtc') {
   const s = prev?.sections || {};
+  if (type === 'b2b') return { last_takeaways: s.takeaways || '' };
   return { drop_this: s.drop_next || '', email: { ...(s.email || DEFAULT_EMAILS) }, last_takeaways: s.takeaways || '' };
 }
