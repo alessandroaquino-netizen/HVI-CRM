@@ -81,6 +81,7 @@ const mockEvent = (days, confidence) => { const d = n => new Date(Date.now() + n
   return { name: 'Demo Electrical Conference', start: d(days), end: d(days + 2), location: 'Tampa, FL', role: 'Speaking', confidence, note: confidence === 'confirmed' ? '' : 'Check that it is the same company.',
     people: [{ name: 'Demo Speaker', title: 'Vice President' }], contact: { name: 'Demo Contact', title: 'HR Director', url: 'https://example.com/team', note: '' },
     evidence: [{ url: 'https://example.com/speakers', title: 'Speaker list', note: 'Lists the speaker.' }, { url: 'javascript:alert(1)', title: 'Not a web link', note: '' }], checked_at: d(0) }; };
+const mockInternal = days => ({ ...mockEvent(days, 'expected'), kind: 'internal', name: 'Demo Leadership Summit', role: 'Company leadership summit', when: 'Around spring (estimate)', people: [], note: 'No date is published yet.' });
 export function mockNeca(leads) {
   const tiers = ['A', 'A', 'B', 'B', 'B', 'C', 'C', 'C', 'C', 'C'];
   return Array.from({ length: 64 }, (_, i) => {
@@ -93,7 +94,7 @@ export function mockNeca(leads) {
       score_breakdown: [{ key: 'fit', label: 'Strong electrical / high-voltage fit', max: 20, earned: 14, status: 'verified', note: 'NECA line chapter.' }, { key: 'employees', label: '100+ employees', max: 15, earned: 15, status: 'estimated', note: 'Many listings.' }, { key: 'events', label: 'Attends conferences / events', max: 10, earned: 0, status: 'unverified', note: 'Not yet researched.' }],
       factors_evaluated: 2 + (i % 5), employee_band: pick(['', '101-500', '501-1000', '1000+']), top_executive_name: researched ? pick(PEOPLE) : '', top_executive_title: researched ? 'CEO' : '', research_sources: '', linked_lead_id: i % 13 === 0 ? leads[0]?.id : null,
       suggested_lead_id: i % 17 === 1 ? leads[1]?.id : null, suggested_reason: 'Similar name to pipeline lead',
-      events: i % 12 === 0 ? [mockEvent(20 + i, ['confirmed', 'likely', 'parent'][(i / 12) % 3])] : i === 5 ? [mockEvent(-10, 'confirmed')] : [] };
+      events: i % 12 === 0 ? [mockEvent(20 + i, ['confirmed', 'likely', 'parent'][(i / 12) % 3]), ...(i === 12 ? [mockInternal(110)] : [])] : i === 7 ? [mockInternal(110)] : i === 5 ? [mockEvent(-10, 'confirmed')] : [] };
   });
 }
 
