@@ -37,17 +37,35 @@ const TIER_STYLE = {
 const STATUS_COLOR = { verified: 'var(--green)', estimated: 'var(--accent)', unverified: 'var(--text3)' };
 const isLine = l => /line (constructors|builders)/i.test(`${l.chapters} ${l.chapter}`);
 
-// ─── Upcoming conferences (neca_leads.events) ─────────────────────────────
+// ─── Upcoming conferences and company events (neca_leads.events) ──────────
 const CONFIDENCE = {
-  confirmed: { label: 'Confirmed', color: 'var(--green)', bg: 'rgba(76,175,125,.2)', help: "someone from the company is named on the event's own page" },
-  likely:    { label: 'Likely',    color: 'var(--accent)', bg: 'rgba(240,192,64,.2)', help: 'the event page shows this company name, but other companies share it' },
-  parent:    { label: 'Parent company', color: 'var(--blue)', bg: 'rgba(90,150,230,.2)', help: 'only the parent company is on the event page' },
+  confirmed: { label: 'Confirmed', color: 'var(--green)', bg: 'rgba(76,175,125,.2)', help: 'the event page names someone from the company, or the company itself announced it' },
+  likely:    { label: 'Likely',    color: 'var(--accent)', bg: 'rgba(240,192,64,.2)', help: 'a good match, but one point still needs checking (see "Please check")' },
+  parent:    { label: 'Parent company', color: 'var(--blue)', bg: 'rgba(90,150,230,.2)', help: 'only the parent company is linked to the event' },
+  expected:  { label: '2027 date not announced', color: 'var(--text2)', bg: 'rgba(138,143,152,.25)', help: 'the company held this event before; the date shown is our estimate from past years' },
 };
-const CONF_ORDER = { confirmed: 0, likely: 1, parent: 2 };
+const CONF_ORDER = { confirmed: 0, likely: 1, parent: 2, expected: 3 };
+const KIND = {
+  external: { label: 'External', color: 'var(--blue)', bg: 'rgba(90,150,230,.2)', help: 'an industry conference or trade show the company goes to' },
+  internal: { label: 'Internal', color: 'var(--purple)', bg: 'rgba(155,120,230,.2)', help: "the company's own event for its team (summit, retreat, anniversary)" },
+};
+export const eventKind = e => e.kind === 'internal' ? 'internal' : 'external';
+const quarterNo = d => Math.ceil(Number(d.slice(5, 7)) / 3);
+// "Q1 2027", or "Q1–Q4 2027" when the event runs across quarters.
+export const eventQuarter = e => {
+  const end = e.end || e.start, a = `Q${quarterNo(e.start)}`, b = `Q${quarterNo(end)}`, ya = e.start.slice(0, 4), yb = end.slice(0, 4);
+  return ya !== yb ? `${a} ${ya}–${b} ${yb}` : a === b ? `${a} ${ya}` : `${a}–${b} ${ya}`;
+};
+// Whether the event takes place, at least partly, in a quarter written as "2027-2".
+export const inQuarter = (e, key) => {
+  const n = d => Number(d.slice(0, 4)) * 4 + quarterNo(d), [y, q] = key.split('-').map(Number), k = y * 4 + q;
+  return n(e.start) <= k && k <= n(e.end || e.start);
+};
 const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const upcomingEvents = (l, today = localToday()) => (l.events || [])
   .filter(e => (e.end || e.start || '') >= today).sort((a, b) => a.start.localeCompare(b.start));
 const fmtRange = e => {
+  if (e.when) return e.when;   // free text for estimated or year-long events
   const d = x => new Date(x + 'T12:00:00');
   const md = x => d(x).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   if (!e.end || e.end === e.start) return `${md(e.start)}, ${e.start.slice(0, 4)}`;
@@ -57,42 +75,69 @@ const fmtRange = e => {
 const link = (url, text) => /^https?:\/\//i.test(url || '') ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue)">${esc(text || url)} ↗</a>` : esc(text || url || '');
 const confBadge = c => { const k = CONFIDENCE[c] || CONFIDENCE.likely; return `<span class="badge" style="background:${k.bg};color:${k.color}" title="${esc(k.help)}">${k.label}</span>`; };
 
+const tag = (k, text) => `<span class="badge" style="background:${k.bg};color:${k.color}" title="${esc(k.help)}">${esc(text)}</span>`;
+const QUARTER_STYLE = { bg: 'rgba(240,192,64,.2)', color: 'var(--accent)', help: 'When the event takes place' };
+const eventTags = e => `${tag(QUARTER_STYLE, eventQuarter(e))} ${tag(KIND[eventKind(e)], KIND[eventKind(e)].label)}`;
+
 function eventDetailHtml(e) {
   const people = (e.people || []).map(p => esc(p.name) + (p.title ? `, ${esc(p.title)}` : '')).join('<br>');
   const c = e.contact;
   const row = (k, v) => v ? `<div style="display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;padding:3px 0"><span style="color:var(--text3)">${k}</span><div>${v}</div></div>` : '';
   return `<div style="font-size:12px;line-height:1.5;padding:8px 0">
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px"><b style="font-size:13px">${esc(e.name)}</b>${confBadge(e.confidence)}</div>
-    ${row('When', esc(fmtRange(e)))}${row('Where', esc(e.location))}${row('Role', esc(e.role))}${row('Who is going', people)}
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px"><b style="font-size:13px">${esc(e.name)}</b>${eventTags(e)}${confBadge(e.confidence)}</div>
+    ${row('When', esc(fmtRange(e)))}${row('Where', esc(e.location))}${row(eventKind(e) === 'internal' ? 'Type' : 'Role', esc(e.role))}${row('Who is going', people)}
     ${row('HR / event contact', c ? `${c.name ? `<b>${esc(c.name)}</b>, ` : ''}${esc(c.title)} · ${link(c.url, 'source')}${c.note ? `<div style="color:var(--text3)">${esc(c.note)}</div>` : ''}` : '<span style="color:var(--text3)">Not found yet</span>')}
     ${row('Evidence', (e.evidence || []).map(v => `<div>${link(v.url, v.title)}${v.note ? `<div style="color:var(--text3)">${esc(v.note)}</div>` : ''}</div>`).join(''))}
     ${row('Please check', e.note ? `<span style="color:var(--accent)">${esc(e.note)}</span>` : '')}${row('Checked on', esc(e.checked_at))}
   </div>`;
 }
 
+// Row badge: kind and quarter of the next event, plus how many more there are.
+const eventBadgeText = list => `${KIND[eventKind(list[0])].label} event · ${eventQuarter(list[0])}${list.length > 1 ? ` +${list.length - 1}` : ''}`;
+
 export function renderConferences(leads, { onOpen }) {
   const overlay = document.getElementById('modalOverlay');
   const box = document.getElementById('modalBox');
-  const items = leads.flatMap(l => upcomingEvents(l).map(e => ({ l, e })))
+  const all = leads.flatMap(l => upcomingEvents(l).map(e => ({ l, e })))
     .sort((a, b) => a.e.start.localeCompare(b.e.start) || a.e.name.localeCompare(b.e.name) || (CONF_ORDER[a.e.confidence] - CONF_ORDER[b.e.confidence])
       || (TIER_ORDER[a.l.tier] - TIER_ORDER[b.l.tier]) || a.l.company.localeCompare(b.l.company));
-  const groups = [];
-  items.forEach(i => { const k = i.e.name + i.e.start; let g = groups.find(x => x.k === k); if (!g) groups.push(g = { k, e: i.e, items: [] }); g.items.push(i); });
-  box.innerHTML = `
-    <div class="modal-header"><h3>Upcoming conferences</h3><button class="btn btn-sm btn-ghost" id="confClose">✕</button></div>
-    <div class="modal-body">
-      <div style="font-size:12px;color:var(--text3);margin-bottom:10px">Click a company to see who is going, the contact and the evidence. For validation before any outreach.
-        ${Object.values(CONFIDENCE).map(c => `<div><b style="color:${c.color}">${c.label}</b>: ${esc(c.help)}.</div>`).join('')}</div>
-      ${groups.map(g => `<div class="section-divider" style="margin:1rem 0 .4rem">${esc(g.e.name)} <span style="font-weight:400;text-transform:none;letter-spacing:0">· ${esc(fmtRange(g.e))} · ${esc(g.e.location)} · ${g.items.length} ${g.items.length === 1 ? 'company' : 'companies'}</span></div>
+  const quarters = [...new Set(all.map(({ e }) => `${e.start.slice(0, 4)}-${quarterNo(e.start)}`))].sort();
+  const pickd = { quarter: '', kind: '' };
+  const companies = list => new Set(list.map(i => i.l.id)).size;
+  const count = n => `${n} ${n === 1 ? 'company' : 'companies'}`;
+  const shown = (quarter, kind) => all.filter(({ e }) => (!quarter || inQuarter(e, quarter)) && (!kind || eventKind(e) === kind));
+  const chipBtn = (group, val, text, n) => `<button type="button" class="btn btn-sm${pickd[group] === val ? ' btn-accent' : ''}" data-ev-${group}="${esc(val)}" aria-pressed="${pickd[group] === val}">${esc(text)} (${n})</button>`;
+
+  const draw = () => {
+    const groups = [];
+    shown(pickd.quarter, pickd.kind).forEach(i => { const k = i.e.name + i.e.start; let g = groups.find(x => x.k === k); if (!g) groups.push(g = { k, e: i.e, items: [] }); g.items.push(i); });
+    box.querySelector('#confFilters').innerHTML = `
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${chipBtn('quarter', '', 'All dates', companies(shown('', pickd.kind)))}${quarters.map(q => chipBtn('quarter', q, `Q${q.slice(5)} ${q.slice(0, 4)}`, companies(shown(q, pickd.kind)))).join('')}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${chipBtn('kind', '', 'All events', companies(shown(pickd.quarter, '')))}${Object.entries(KIND).map(([k, v]) => chipBtn('kind', k, v.label, companies(shown(pickd.quarter, k)))).join('')}</div>`;
+    box.querySelector('#confList').innerHTML = groups.map(g => `<div class="section-divider" style="margin:1rem 0 .4rem">${esc(g.e.name)} ${eventTags(g.e)} <span style="font-weight:400;text-transform:none;letter-spacing:0">· ${esc([fmtRange(g.e), g.e.location].filter(Boolean).join(' · '))} · ${count(companies(g.items))}</span></div>
         ${g.items.map(({ l, e }) => `<details class="conf-row" style="border-bottom:1px solid var(--border)">
           <summary style="cursor:pointer;padding:7px 0;font-size:13px"><b>${esc(l.company)}</b> <span style="color:var(--text3);font-size:12px">${esc([l.city, l.state].filter(Boolean).join(', '))}</span>
             ${l.tier ? `<span class="badge" style="${TIER_STYLE[l.tier]}">${l.tier}</span>` : ''} ${confBadge(e.confidence)}</summary>
           <div style="padding:0 0 8px 14px">${eventDetailHtml(e)}<button class="btn btn-sm" data-conf-open="${esc(l.id)}">Open company</button></div>
-        </details>`).join('')}`).join('') || '<div style="color:var(--text3);font-size:13px">No upcoming conferences recorded.</div>'}
+        </details>`).join('')}`).join('') || '<div style="color:var(--text3);font-size:13px;margin-top:1rem">No events match this selection.</div>';
+    box.querySelectorAll('[data-conf-open]').forEach(b => b.addEventListener('click', () => onOpen(b.dataset.confOpen)));
+    ['quarter', 'kind'].forEach(group => box.querySelectorAll(`[data-ev-${group}]`).forEach(b => b.addEventListener('click', () => {
+      const val = b.getAttribute(`data-ev-${group}`); pickd[group] = val; draw();
+      box.querySelector(`[data-ev-${group}="${val}"]`)?.focus();   // the buttons were redrawn: keep the keyboard position
+    })));
+  };
+
+  box.innerHTML = `
+    <div class="modal-header"><h3>Upcoming events</h3><button class="btn btn-sm btn-ghost" id="confClose">✕</button></div>
+    <div class="modal-body">
+      <div style="font-size:12px;color:var(--text3);margin-bottom:10px">Click a company to see who is going, the contact and the evidence. For validation before any outreach.
+        ${[...Object.values(KIND), ...Object.values(CONFIDENCE)].map(c => `<div><b style="color:${c.color}">${c.label}</b>: ${esc(c.help)}.</div>`).join('')}</div>
+      <div id="confFilters" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div id="confList"></div>
     </div>`;
   overlay.classList.remove('hidden');
   box.querySelector('#confClose').addEventListener('click', () => overlay.classList.add('hidden'));
-  box.querySelectorAll('[data-conf-open]').forEach(b => b.addEventListener('click', () => onOpen(b.dataset.confOpen)));
+  draw();
 }
 
 const EMPTY = { conf: '', q: '', tier: '', state: '', outreach: '', status: '', band: '', pipeline: '', exec: '', line: '', source: '' };
@@ -169,8 +214,8 @@ export function renderNecaLeads(leads, { onOpen, onMatch, onAdd }) {
       ${kpi('Researched', researched, 'var(--blue)', 'beyond directory data')}
       ${kpi('With executive', withExec)}
       ${kpi('In pipeline', inPipeline, 'var(--purple)')}
-      <button type="button" class="kpi-card" id="necaConfTile" title="See the companies, the conferences and the evidence" style="padding:.9rem 1.1rem;text-align:left;cursor:pointer;font:inherit;color:inherit">
-        <div class="kpi-label">Conferences soon</div><div class="kpi-val" style="font-size:22px;color:var(--accent)">${going.length}</div><div class="kpi-sub">${goingSure} confirmed · see details →</div></button>
+      <button type="button" class="kpi-card" id="necaConfTile" title="See the companies, their conferences and internal events, and the evidence" style="padding:.9rem 1.1rem;text-align:left;cursor:pointer;font:inherit;color:inherit">
+        <div class="kpi-label">Conferences &amp; events soon</div><div class="kpi-val" style="font-size:22px;color:var(--accent)">${going.length}</div><div class="kpi-sub">${goingSure} confirmed · see details →</div></button>
     </div>
     <div class="grid-3" style="margin-bottom:1.25rem">
       ${panel('By tier', donut([
@@ -187,7 +232,7 @@ export function renderNecaLeads(leads, { onOpen, onMatch, onAdd }) {
       ${chip('Researched', { status: 'researched' }, isSeg({ status: 'researched' }))}
       ${chip('Has executive', { exec: 'yes' }, isSeg({ exec: 'yes' }))}
       ${chip('Not in pipeline', { pipeline: 'no' }, isSeg({ pipeline: 'no' }))}
-      ${chip('Conference soon', { conf: 'yes' }, isSeg({ conf: 'yes' }))}
+      ${chip('Event soon', { conf: 'yes' }, isSeg({ conf: 'yes' }))}
       ${chip('In pipeline', { pipeline: 'yes' }, isSeg({ pipeline: 'yes' }))}
     </div>
     <div style="display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap;align-items:center">
@@ -204,7 +249,7 @@ export function renderNecaLeads(leads, { onOpen, onMatch, onAdd }) {
     <div class="table-freeze"><table class="list-table">
       <thead><tr><th>Company</th><th>Source</th><th>Location</th><th>Tier / score</th><th>Size</th><th>Executive</th><th>Pipeline</th><th>Outreach</th></tr></thead>
       <tbody>${slice.map(l => `<tr data-open-neca="${l.id}" style="cursor:pointer">
-        <td><div style="font-weight:500">${esc(l.company)}${l.memberships_count > 1 ? ` <span style="font-size:10px;color:var(--text3);font-family:var(--mono)">×${l.memberships_count}</span>` : ''}${upcomingEvents(l).length ? ` <span class="badge" style="background:rgba(240,192,64,.2);color:var(--accent);font-size:10px" title="${esc(upcomingEvents(l).map(e => e.name).join(', '))}">Conference ${esc(fmtRange(upcomingEvents(l)[0]).split(',')[0])}</span>` : ''}</div>${l.website ? `<div style="font-size:11px;color:var(--text3)">${esc(l.website.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</div>` : ''}</td>
+        <td><div style="font-weight:500">${esc(l.company)}${l.memberships_count > 1 ? ` <span style="font-size:10px;color:var(--text3);font-family:var(--mono)">×${l.memberships_count}</span>` : ''}${upcomingEvents(l).length ? ` <span class="badge" style="background:rgba(240,192,64,.2);color:var(--accent);font-size:10px" title="${esc(upcomingEvents(l).map(e => e.name).join(', '))}">${esc(eventBadgeText(upcomingEvents(l)))}</span>` : ''}</div>${l.website ? `<div style="font-size:11px;color:var(--text3)">${esc(l.website.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</div>` : ''}</td>
         <td style="font-size:11px;color:var(--text3)">${esc(l.source)}</td>
         <td style="font-size:12px;color:var(--text2)">${esc([l.city, l.state].filter(Boolean).join(', '))}</td>
         <td>${l.tier ? `<span class="badge" style="${TIER_STYLE[l.tier]}">${l.tier}</span>` : '<span style="color:var(--text3)">—</span>'}
@@ -283,7 +328,7 @@ export function renderNecaLeadDetail(l, { linkedLead, suggestedLead, onSave, onD
       <div class="section-divider" style="margin:1rem 0 .6rem">Sales pipeline</div>
       ${pipelinePanel}
 
-      ${upcomingEvents(l).length ? `<div class="section-divider" style="margin:1rem 0 .6rem">Upcoming conferences</div>${upcomingEvents(l).map(eventDetailHtml).join('')}` : ''}
+      ${upcomingEvents(l).length ? `<div class="section-divider" style="margin:1rem 0 .6rem">Upcoming conferences and events</div>${upcomingEvents(l).map(eventDetailHtml).join('')}` : ''}
 
       <div class="section-divider" style="margin:1rem 0 .6rem">Score breakdown <span style="font-weight:400;text-transform:none;letter-spacing:0">— Tony's rubric; edit any factor to override</span></div>
       <div id="necaScoreSummary" style="font-size:13px;margin-bottom:8px"></div>
